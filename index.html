@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Panel de Cobranzas y Estado de Cuotas</title>
+<meta name="description" content="Panel de control financiero para la gestión de cuotas, pagos y morosidad de socios." />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+<style>
+  /* ===================== Tokens de diseño ===================== */
+  :root{
+    color-scheme: light;
+    --background: oklch(0.985 0.002 240);
+    --foreground: oklch(0.21 0.02 250);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.21 0.02 250);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.21 0.02 250);
+    --primary: oklch(0.45 0.13 255);
+    --primary-foreground: oklch(0.99 0 0);
+
+    --success: oklch(0.58 0.14 150);
+    --success-foreground: oklch(0.99 0 0);
+    --success-muted: oklch(0.95 0.04 150);
+    --success-border: oklch(0.82 0.09 150);
+    --warning: oklch(0.72 0.15 65);
+    --warning-foreground: oklch(0.28 0.06 65);
+    --warning-muted: oklch(0.96 0.05 75);
+    --warning-border: oklch(0.85 0.11 70);
+    --danger: oklch(0.55 0.22 27);
+    --danger-foreground: oklch(0.99 0 0);
+    --danger-muted: oklch(0.95 0.04 27);
+    --danger-border: oklch(0.82 0.11 27);
+
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --radius: 0.625rem;
+
+    /* Navbar tokens (originales) */
+    --bg-main: #09090b;
+    --bg-navbar: #111113;
+    --bg-hover: #3f3f46;
+    --bg-active: #2563eb;
+    --text-primary: #ffffff;
+    --text-secondary: #a1a1aa;
+    --navbar-border: #3f3f46;
+  }
+
+  @media (prefers-color-scheme: dark){
+    :root{
+      color-scheme: dark;
+      --background: oklch(0.145 0 0);
+      --foreground: oklch(0.985 0 0);
+      --card: oklch(0.205 0 0);
+      --card-foreground: oklch(0.985 0 0);
+      --popover: oklch(0.205 0 0);
+      --popover-foreground: oklch(0.985 0 0);
+      --primary: oklch(0.922 0 0);
+      --primary-foreground: oklch(0.205 0 0);
+      --secondary: oklch(0.269 0 0);
+      --secondary-foreground: oklch(0.985 0 0);
+      --muted: oklch(0.269 0 0);
+      --muted-foreground: oklch(0.708 0 0);
+      --border: oklch(1 0 0 / 10%);
+      --input: oklch(1 0 0 / 15%);
+      --ring: oklch(0.556 0 0);
+    }
+  }
+
+  *{ border-color: var(--border); }
+  html, body{ height: 100%; }
+  body{
+    background: var(--background);
+    color: var(--foreground);
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ===================== Top Navbar (Original) ===================== */
+  .top-navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 72px;
+    background-color: var(--bg-navbar);
+    border-bottom: 1px solid var(--navbar-border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    flex-shrink: 0;
+  }
+
+  .navbar-left-group {
+    display: flex;
+    align-items: center;
+  }
+
+  .user-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-right: 24px;
+    border-right: 1px solid var(--navbar-border);
+  }
+
+  .user-info {
+    text-align: right;
+  }
+
+  .user-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .user-branch {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    background-color: #3f3f46;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 500;
+    color: #ffffff;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-left: 24px;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    background-color: #ffffff;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000000;
+  }
+
+  .brand-text h1 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .brand-text p {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .nav-menu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    margin-left: 32px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+
+  .nav-item:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .nav-item.active {
+    background-color: var(--bg-active);
+    color: #ffffff;
+  }
+
+  /* ===================== Contenido dinámico ===================== */
+  #app {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  /* ===================== Utilidades de color ===================== */
+  .bg-card-c{ background: var(--card); color: var(--card-foreground); }
+  .text-muted-c{ color: var(--muted-foreground); }
+  .text-foreground-c{ color: var(--foreground); }
+
+  .card{
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  /* ---------- Header ---------- */
+  .header-blur{
+    background: color-mix(in oklch, var(--background) 80%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /* ---------- Botones ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:.5rem; border-radius:.5rem;
+    padding:.625rem 1.25rem; font-size:.875rem; font-weight:600;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04); transition: background-color .15s ease, opacity .15s ease;
+    cursor:pointer;
+  }
+  .btn-outline{ background: var(--background); border:1px solid var(--input); color: var(--foreground); }
+  .btn-outline:hover{ background: var(--muted); }
+  .btn-primary{ background: var(--primary); color: var(--primary-foreground); border:1px solid transparent; }
+  .btn-primary:hover{ background: color-mix(in oklch, var(--primary) 90%, transparent); }
+
+  /* ---------- Campos de formulario ---------- */
+  .field-label{ display:block; margin-bottom:.375rem; font-size:.75rem; font-weight:600; color: var(--muted-foreground); text-transform:uppercase; letter-spacing:0.02em; }
+  .field{
+    width:100%; border-radius:.5rem; border:1px solid var(--input); background: var(--background);
+    color: var(--foreground); padding:.625rem .75rem; font-size:.875rem;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04); outline:none; transition: border-color 0.2s;
+  }
+  .field:focus{ border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent); }
+
+  /* ---------- Badges ---------- */
+  .badge{
+    display:inline-flex; align-items:center; gap:.375rem; border-radius:9999px; border:1px solid;
+    padding:.125rem .625rem; font-size:.75rem; font-weight:600; white-space:nowrap;
+  }
+  .badge.success{ background: var(--success-muted); color: var(--success); border-color: var(--success-border); }
+  .badge.warning{ background: var(--warning-muted); color: var(--warning-foreground); border-color: var(--warning-border); }
+  .badge.danger{ background: var(--danger-muted); color: var(--danger); border-color: var(--danger-border); }
+  .badge.neutral{ background: var(--muted); color: var(--foreground); border-color: var(--border); }
+
+  .chip{
+    display:inline-flex; align-items:center; gap:.375rem; border-radius:9999px; border:1px solid var(--border);
+    background: var(--muted); color: var(--foreground); padding:.125rem .625rem; font-size:.75rem; font-weight:500;
+  }
+
+  /* ---------- KPI cards ---------- */
+  .kpi-icon{ display:flex; align-items:center; justify-content:center; height:2.5rem; width:2.5rem; border-radius:.5rem; flex-shrink:0; }
+  .kpi-icon.primary{ background: color-mix(in oklch, var(--primary) 10%, transparent); color: var(--primary); }
+  .kpi-icon.success{ background: var(--success-muted); color: var(--success); }
+  .kpi-icon.warning{ background: var(--warning-muted); color: var(--warning-foreground); }
+  .kpi-icon.danger{ background: var(--danger-muted); color: var(--danger); }
+
+  .trend-pill{ display:inline-flex; align-items:center; gap:.25rem; border-radius:9999px; padding:.125rem .5rem; font-weight:600; }
+  .trend-pill.good{ background: var(--success-muted); color: var(--success); }
+  .trend-pill.bad{ background: var(--danger-muted); color: var(--danger); }
+
+  /* ---------- Secciones colapsables ---------- */
+  .section{ overflow:hidden; border-radius: var(--radius); border:1px solid var(--border); background: var(--card); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04); }
+  .section-header-btn{
+    display:flex; width:100%; align-items:center; gap:1rem; padding:1.25rem 1.5rem; text-align:left;
+    background:transparent; border:none; cursor:pointer; transition: background-color .15s ease;
+  }
+  .section-header-btn:hover{ background: color-mix(in oklch, var(--muted) 60%, transparent); }
+  .section-icon-badge{
+    display:flex; align-items:center; justify-content:center; height:2.5rem; width:2.5rem; border-radius:.5rem; flex-shrink:0;
+    background: color-mix(in oklch, var(--primary) 10%, transparent); color: var(--primary);
+  }
+  .section-body{ border-top:1px solid var(--border); }
+
+  /* Título exclusivo para impresión */
+  .print-title { display: none; }
+
+  /* ---------- Grupos de morosidad ---------- */
+  .group-block{ overflow:hidden; border-radius:.5rem; border:1px solid var(--border); border-left-width:4px; }
+  .group-block.danger{ border-left-color: var(--danger); }
+  .group-block.warning{ border-left-color: var(--warning); }
+  .group-block.success{ border-left-color: var(--success); }
+  .group-header{ display:flex; align-items:center; justify-content:space-between; gap:.5rem; background: color-mix(in oklch, var(--muted) 50%, transparent); padding:.75rem 1.25rem; }
+
+  /* ---------- Tablas ---------- */
+  .data-table{ width:100%; border-collapse:collapse; text-align:left; }
+  .data-table thead{ position:sticky; top:0; z-index:10; background: var(--secondary); }
+  .data-table thead th{ padding:.75rem 1.25rem; font-size:.75rem; text-transform:uppercase; letter-spacing:.03em; color: var(--muted-foreground); font-weight:700; }
+  .data-table tbody tr.data-row{ border-bottom:1px solid var(--border); cursor:pointer; }
+  .data-table tbody tr.data-row:nth-child(odd){ background: var(--card); }
+  .data-table tbody tr.data-row:hover{ background: var(--muted); }
+  .data-table tbody tr.detail-row{ background: color-mix(in oklch, var(--muted) 60%, transparent); }
+  .data-table tbody td{ padding:.875rem 1.25rem; font-size:.875rem; }
+  .data-table tfoot{ position:sticky; bottom:0; background: var(--secondary); }
+  .data-table tfoot td{ padding:1rem 1.25rem; font-size:.875rem; font-weight:700; color: var(--foreground); }
+
+  .row-toggle-btn{ display:flex; align-items:center; gap:.5rem; text-align:left; background:none; border:none; cursor:pointer; color:inherit; font:inherit; padding:0; }
+
+  .detail-box{ border:1px solid var(--border); background: var(--background); border-radius:.5rem; padding:1rem; box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.02); }
+  .detail-title{ margin-bottom:.75rem; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color: var(--muted-foreground); }
+  .detail-list{ display:flex; flex-direction:column; }
+  .detail-list > li + li{ border-top:1px dashed var(--border); }
+  .detail-item{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.5rem 0; font-size:.875rem; }
+
+  .empty-state{ display:flex; flex-direction:column; align-items:center; gap:.75rem; padding:4rem 1rem; text-align:center; color: var(--muted-foreground); }
+
+  .data-table tbody tr.data-row:nth-child(4n+3),
+  .data-table tbody tr.data-row:nth-child(4n)  { background: color-mix(in oklch, var(--muted) 40%, transparent); }
+  .data-table tbody tr.data-row:nth-child(4n+1),
+  .data-table tbody tr.data-row:nth-child(4n+2){ background: var(--card); }
+  .data-table tbody tr.data-row:hover{ background: var(--muted) !important; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; animation: none !important; }
+  }
+
+  [data-lucide]{ display:inline-block; }
+
+  /* ===================== HOJA DE ESTILO PARA IMPRESIÓN ===================== */
+  @media print {
+    body { background: white !important; color: black !important; }
+
+    header, nav, .print-hide, .btn, .section-header-btn, .kpi-icon, .trend-pill i {
+      display: none !important;
+    }
+
+    .print-title {
+      display: block !important;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: black;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #ccc;
+    }
+
+    .section-body {
+      display: block !important;
+      border: none !important;
+    }
+
+    .card, .section, .group-block, .detail-box {
+      border: 1px solid #ddd !important;
+      box-shadow: none !important;
+      background: white !important;
+      page-break-inside: avoid;
+    }
+
+    tr { page-break-inside: avoid; }
+
+    .text-foreground-c, .text-muted-c { color: black !important; }
+    .badge { border: 1px solid #999 !important; color: black !important; background: transparent !important; }
+
+    div[style*="max-height"] { max-height: none !important; overflow: visible !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== NAVBAR ESTÁTICA ===================== -->
+<nav class="top-navbar">
+    <div class="navbar-left-group">
+        <div class="user-profile">
+            <div class="user-info">
+                <p class="user-name">Recepcionista</p>
+                <p class="user-branch">Sucursal Central</p>
+            </div>
+            <div class="avatar">R</div>
+        </div>
+
+        <div class="brand">
+            <div class="brand-icon">
+                <span class="material-symbols-outlined">fitness_center</span>
+            </div>
+            <div class="brand-text">
+                <h1>Sistema Sporting Gym</h1>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav-menu">
+        <a href="index.html" class="nav-item active">
+            <span class="material-symbols-outlined">account_balance_wallet</span>
+            Panel de Cobranzas
+        </a>
+        <a href="socios.html" class="nav-item">
+            <span class="material-symbols-outlined">group</span>
+            Socios
+        </a>
+        <a href="#" class="nav-item">
+            <span class="material-symbols-outlined">receipt_long</span>
+            Cuotas
+        </a>
+        <a href="#" class="nav-item">
+            <span class="material-symbols-outlined">payments</span>
+            Pagos
+        </a>
+        <a href="membresias.html" class="nav-item">
+            <span class="material-symbols-outlined">card_membership</span>
+            Membresías
+        </a>
+        <a href="#" class="nav-item">
+            <span class="material-symbols-outlined">settings</span>
+            Configuración
+        </a>
+    </ul>
+</nav>
+
+<!-- Contenido dinámico renderizado por JavaScript -->
+<div id="app" class="flex flex-col flex-1"></div>
+
+<script>
+/* =====================================================================================
+   DOMINIO DE DATOS
+===================================================================================== */
+
+const GIMNASIO = { nombre: "Sistema Sporting Gym", direccion: "Av. Corrientes 1234, CABA" };
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const HOY = new Date(2025, 6, 15);
+
+const MEMBRESIAS = [
+  { nombre: "TRES DIAS", costoMensual: 18000 },
+  { nombre: "CINCO DÍAS", costoMensual: 26000 },
+  { nombre: "Pase Libre", costoMensual: 32000 },
+  { nombre: "Premium", costoMensual: 21000 },
+];
+const m = (i) => MEMBRESIAS[i];
+
+const SOCIOS = [
+  { id:"S-001", nombre:"Lucía", apellido:"Fernández", identificador:"DNI 34.221.980", telefono:"+54 11 5541-2201", email:"lucia.fernandez@mail.com", estado:"Activo", membresia:m(1),
+    cuotas:[
+      { id:"C-001", periodo:{mes:6,anio:2025}, montoOriginal:26000, fechaVencimiento:"2025-06-10", estado:"Pagada" },
+      { id:"C-002", periodo:{mes:7,anio:2025}, montoOriginal:26000, fechaVencimiento:"2025-07-10", estado:"Pagada" },
+    ]},
+  { id:"S-002", nombre:"Martín", apellido:"Gómez", identificador:"DNI 30.112.443", telefono:"+54 11 4432-8890", email:"martin.gomez@mail.com", estado:"Deudor", membresia:m(2),
+    cuotas:[
+      { id:"C-010", periodo:{mes:4,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-04-10", estado:"Vencida" },
+      { id:"C-011", periodo:{mes:5,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-05-10", estado:"Vencida" },
+      { id:"C-012", periodo:{mes:6,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-06-10", estado:"Vencida" },
+    ]},
+  { id:"S-003", nombre:"Sofía", apellido:"Ramírez", identificador:"DNI 38.900.115", telefono:"+54 11 6620-1145", email:"sofia.ramirez@mail.com", estado:"Deudor", membresia:m(0),
+    cuotas:[
+      { id:"C-020", periodo:{mes:6,anio:2025}, montoOriginal:18000, fechaVencimiento:"2025-06-10", estado:"Vencida" },
+      { id:"C-021", periodo:{mes:7,anio:2025}, montoOriginal:18000, fechaVencimiento:"2025-07-10", estado:"Pendiente" },
+    ]},
+  { id:"S-004", nombre:"Diego", apellido:"López", identificador:"DNI 27.554.321", telefono:"+54 11 3390-7788", email:"diego.lopez@mail.com", estado:"Activo", membresia:m(3),
+    cuotas:[
+      { id:"C-030", periodo:{mes:5,anio:2025}, montoOriginal:21000, fechaVencimiento:"2025-05-10", estado:"Pagada" },
+      { id:"C-031", periodo:{mes:6,anio:2025}, montoOriginal:21000, fechaVencimiento:"2025-06-10", estado:"Pagada" },
+      { id:"C-032", periodo:{mes:7,anio:2025}, montoOriginal:21000, fechaVencimiento:"2025-07-10", estado:"Pagada" },
+    ]},
+  { id:"S-005", nombre:"Valentina", apellido:"Torres", identificador:"DNI 40.223.007", telefono:"+54 11 2255-6690", email:"valentina.torres@mail.com", estado:"Deudor", membresia:m(2),
+    cuotas:[
+      { id:"C-040", periodo:{mes:2,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-02-10", estado:"Vencida" },
+      { id:"C-041", periodo:{mes:3,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-03-10", estado:"Vencida" },
+      { id:"C-042", periodo:{mes:4,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-04-10", estado:"Vencida" },
+      { id:"C-043", periodo:{mes:5,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-05-10", estado:"Vencida" },
+    ]},
+];
+
+const PAGOS = [
+  { id:"P-001", socioId:"S-001", socioNombre:"Lucía Fernández", fecha:"2025-07-08", periodo:{mes:7,anio:2025}, monto:26000, comprobante:"REC-004512", metodo:"Transferencia Bancaria" },
+  { id:"P-002", socioId:"S-004", socioNombre:"Diego López", fecha:"2025-07-05", periodo:{mes:7,anio:2025}, monto:21000, comprobante:"REC-004498", metodo:"Tarjeta de Crédito/Débito" },
+  { id:"P-005", socioId:"S-001", socioNombre:"Lucía Fernández", fecha:"2025-06-09", periodo:{mes:6,anio:2025}, monto:26000, comprobante:"REC-004301", metodo:"Transferencia Bancaria" },
+  { id:"P-006", socioId:"S-004", socioNombre:"Diego López", fecha:"2025-06-06", periodo:{mes:6,anio:2025}, monto:21000, comprobante:"REC-004288", metodo:"Tarjeta de Crédito/Débito" },
+  { id:"P-008", socioId:"S-004", socioNombre:"Diego López", fecha:"2025-05-07", periodo:{mes:5,anio:2025}, monto:21000, comprobante:"REC-004102", metodo:"Billetera Virtual" },
+];
+
+const METODOS_PAGO = ["Efectivo","Transferencia Bancaria","Tarjeta de Crédito/Débito","Billetera Virtual"];
+const OPCIONES_MOROSIDAD = ["Al día","Vencido","Crítico"];
+
+/* =====================================================================================
+   FUNCIONES DE DOMINIO
+===================================================================================== */
+
+function formatMoneda(valor){
+  return new Intl.NumberFormat("es-AR", { style:"currency", currency:"ARS", maximumFractionDigits:0 }).format(valor);
+}
+function formatPeriodo(p){ return `${MESES[p.mes - 1]} ${p.anio}`; }
+function formatFecha(iso){
+  return new Date(iso).toLocaleDateString("es-AR", { day:"2-digit", month:"2-digit", year:"numeric" });
+}
+function periodoIndex(p){ return p.anio * 12 + (p.mes - 1); }
+
+function severidadCuota(cuota){
+  if (cuota.estado === "Pagada") return "Al día";
+  const venc = new Date(cuota.fechaVencimiento);
+  const diffMeses = (HOY.getFullYear() - venc.getFullYear()) * 12 + (HOY.getMonth() - venc.getMonth());
+  if (diffMeses <= 0) return "Al día";
+  if (diffMeses >= 2) return "Crítico";
+  return "Vencido";
+}
+function morosidadSocio(socio){
+  const orden = ["Al día","Vencido","Crítico"];
+  let peor = "Al día";
+  for (const c of socio.cuotas){
+    const s = severidadCuota(c);
+    if (orden.indexOf(s) > orden.indexOf(peor)) peor = s;
+  }
+  return peor;
+}
+function cuotasAdeudadas(socio){ return socio.cuotas.filter((c) => c.estado !== "Pagada"); }
+function montoAdeudado(socio){ return cuotasAdeudadas(socio).reduce((acc, c) => acc + c.montoOriginal, 0); }
+function pct(actual, base){ if (base === 0) return 0; return Math.round(((actual - base) / base) * 100); }
+
+/* =====================================================================================
+   ESTADO DE LA APLICACIÓN
+===================================================================================== */
+
+const FILTROS_INICIALES = { desde: { mes: 1, anio: 2025 }, hasta: { mes: 7, anio: 2025 }, morosidad: "Todos", metodo: "Todos" };
+const cloneFiltros = (f) => ({ desde: { ...f.desde }, hasta: { ...f.hasta }, morosidad: f.morosidad, metodo: f.metodo });
+
+const state = {
+  filtros: cloneFiltros(FILTROS_INICIALES),
+  draft: cloneFiltros(FILTROS_INICIALES),
+  sectionOpen: { deudores: true, pagos: true },
+  expanded: new Set(),
+};
+
+const METODO_ICON = {
+  "Efectivo": "banknote",
+  "Transferencia Bancaria": "landmark",
+  "Tarjeta de Crédito/Débito": "credit-card",
+  "Billetera Virtual": "smartphone",
+};
+
+/* =====================================================================================
+   HELPERS DE RENDER
+===================================================================================== */
+
+function icon(name, cls){ return `<i data-lucide="${name}" class="${cls || ''}"></i>`; }
+
+function badge(tono, iconName, label){
+  return `<span class="badge ${tono}">${icon(iconName, "h-3.5 w-3.5 shrink-0")}<span>${label}</span></span>`;
+}
+function badgeMorosidad(estado){
+  if (estado === "Al día") return badge("success", "check-circle-2", "Al día");
+  if (estado === "Vencido") return badge("warning", "alert-triangle", "Vencido");
+  return badge("danger", "alert-octagon", "Crítico");
+}
+function badgeCuota(estado){
+  if (estado === "Pagada") return badge("success", "circle-dollar-sign", "Pagada");
+  if (estado === "Pendiente") return badge("warning", "clock", "Pendiente");
+  return badge("danger", "alert-octagon", "Vencida");
+}
+function metodoChip(metodo){
+  return `<span class="chip">${icon(METODO_ICON[metodo], "h-3.5 w-3.5 shrink-0")}${metodo}</span>`;
+}
+function emptyState(iconName, texto){
+  return `<div class="empty-state">${icon(iconName, "h-10 w-10")}<p class="text-sm font-medium mt-2">${texto}</p></div>`;
+}
+function mesOptions(selected){
+  return MESES.map((mes, i) => `<option value="${i + 1}" ${i + 1 === selected ? "selected" : ""}>${mes}</option>`).join("");
+}
+function anioOptions(selected){
+  return [2024, 2025].map((a) => `<option value="${a}" ${a === selected ? "selected" : ""}>${a}</option>`).join("");
+}
+
+/* =====================================================================================
+   RENDER: KPIs
+===================================================================================== */
+
+function computeFiltrados(){
+  const a = periodoIndex(state.filtros.desde);
+  const b = periodoIndex(state.filtros.hasta);
+  const desdeIdx = Math.min(a, b);
+  const hastaIdx = Math.max(a, b);
+
+  const sociosFiltrados = SOCIOS.filter((s) => {
+    const enRango = s.cuotas.some((c) => {
+      const idx = periodoIndex(c.periodo);
+      return idx >= desdeIdx && idx <= hastaIdx;
+    });
+    if (!enRango) return false;
+    if (state.filtros.morosidad !== "Todos") return morosidadSocio(s) === state.filtros.morosidad;
+    return true;
+  });
+
+  const pagosFiltrados = PAGOS.filter((p) => {
+    const idx = periodoIndex(p.periodo);
+    const enRango = idx >= desdeIdx && idx <= hastaIdx;
+    const metodoOk = state.filtros.metodo === "Todos" || p.metodo === state.filtros.metodo;
+    return enRango && metodoOk;
+  }).sort((x, y) => new Date(y.fecha) - new Date(x.fecha));
+
+  return { sociosFiltrados, pagosFiltrados, desdeIdx, hastaIdx, a, b };
+}
+
+function computeKpis(sociosFiltrados, pagosFiltrados){
+  const ingresos = pagosFiltrados.reduce((acc, p) => acc + p.monto, 0);
+  const deudores = sociosFiltrados.filter((s) => morosidadSocio(s) !== "Al día");
+  const montoMora = deudores.reduce((acc, s) => acc + montoAdeudado(s), 0);
+  const criticos = deudores.filter((s) => morosidadSocio(s) === "Crítico").length;
+
+  return [
+    { id: "ingresos", titulo: "Ingresos del período", valor: formatMoneda(ingresos), variacion: pct(ingresos, 145000), tendenciaTexto: "vs. período anterior", tono: "primary", icon: "wallet" },
+    { id: "mora", titulo: "Deuda Pendiente (Mora)", valor: formatMoneda(montoMora), variacion: pct(montoMora, 420000), tendenciaTexto: `${criticos} socio(s) en estado crítico`, tono: "danger", icon: "alert-octagon" },
+    { id: "deudores", titulo: "Socios Deudores", valor: String(deudores.length), variacion: pct(deudores.length, 6), tendenciaTexto: "con cuotas impagas en el rango", tono: "warning", icon: "users" },
+  ];
+}
+
+function renderKpiCard(kpi){
+  const positivo = kpi.variacion >= 0;
+  const trendIcon = positivo ? "trending-up" : "trending-down";
+  const buenoSiBaja = kpi.id === "mora" || kpi.id === "deudores";
+  const esBueno = buenoSiBaja ? !positivo : positivo;
+  return `
+  <div class="card flex flex-col gap-4 p-5 md:p-6">
+    <div class="flex items-start justify-between gap-2">
+      <p class="text-sm font-semibold uppercase tracking-wide text-muted-c">${kpi.titulo}</p>
+      <span class="kpi-icon ${kpi.tono}">${icon(kpi.icon, "h-6 w-6")}</span>
+    </div>
+    <p class="text-3xl font-bold tracking-tight text-foreground-c">${kpi.valor}</p>
+    <div class="flex items-center gap-2 text-sm">
+      <span class="trend-pill ${esBueno ? "good" : "bad"}">${icon(trendIcon, "h-4 w-4")}${positivo ? "+" : ""}${kpi.variacion}%</span>
+      <span class="text-muted-c">${kpi.tendenciaTexto}</span>
+    </div>
+  </div>`;
+}
+
+/* =====================================================================================
+   RENDER: Filtros de consulta
+===================================================================================== */
+
+function renderFilters(){
+  return `
+  <div class="card p-5 print-hide">
+    <div class="mb-5 flex items-center gap-2">
+      ${icon("filter", "h-5 w-5 text-primary")}
+      <h2 class="text-base font-bold text-foreground-c uppercase tracking-wide">Filtros</h2>
+    </div>
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <fieldset class="min-w-0">
+        <legend class="field-label">Desde (Período)</legend>
+        <div class="grid gap-2" style="grid-template-columns: 1fr 5.5rem;">
+          <select aria-label="Período desde - Mes" class="field" data-field="desde-mes">${mesOptions(state.draft.desde.mes)}</select>
+          <select aria-label="Período desde - Año" class="field" data-field="desde-anio">${anioOptions(state.draft.desde.anio)}</select>
+        </div>
+      </fieldset>
+      <fieldset class="min-w-0">
+        <legend class="field-label">Hasta (Período)</legend>
+        <div class="grid gap-2" style="grid-template-columns: 1fr 5.5rem;">
+          <select aria-label="Período hasta - Mes" class="field" data-field="hasta-mes">${mesOptions(state.draft.hasta.mes)}</select>
+          <select aria-label="Período hasta - Año" class="field" data-field="hasta-anio">${anioOptions(state.draft.hasta.anio)}</select>
+        </div>
+      </fieldset>
+      <div class="min-w-0">
+        <label for="f-morosidad" class="field-label">Estado de Morosidad</label>
+        <select id="f-morosidad" class="field" data-field="morosidad">
+          <option value="Todos" ${state.draft.morosidad === "Todos" ? "selected" : ""}>Todos los estados</option>
+          ${OPCIONES_MOROSIDAD.map((o) => `<option value="${o}" ${state.draft.morosidad === o ? "selected" : ""}>${o}</option>`).join("")}
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label for="f-metodo" class="field-label">Método de Pago</label>
+        <select id="f-metodo" class="field" data-field="metodo">
+          <option value="Todos" ${state.draft.metodo === "Todos" ? "selected" : ""}>Todos los tipos</option>
+          ${METODOS_PAGO.map((mp) => `<option value="${mp}" ${state.draft.metodo === mp ? "selected" : ""}>${mp}</option>`).join("")}
+        </select>
+      </div>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center justify-end gap-3 border-dashed pt-4">
+      <button type="button" data-action="filtros-clear" class="btn btn-outline">${icon("rotate-ccw", "h-4 w-4")}Limpiar Filtros</button>
+      <button type="button" data-action="filtros-apply" class="btn btn-primary">${icon("check-circle", "h-4 w-4")}Aplicar</button>
+    </div>
+  </div>`;
+}
+
+/* =====================================================================================
+   RENDER: Sección colapsable genérica
+===================================================================================== */
+
+function renderSection(id, titulo, subtitulo, iconName, contentHtml){
+  const open = state.sectionOpen[id];
+  const panelId = `${id}-panel`;
+  const btnId = `${id}-header`;
+  return `
+  <section class="section">
+    <h2 class="m-0 print-hide">
+      <button id="${btnId}" type="button" aria-expanded="${open}" aria-controls="${panelId}"
+        data-action="toggle-section" data-section-id="${id}" class="section-header-btn">
+        <span class="section-icon-badge">${icon(iconName, "h-6 w-6")}</span>
+        <span class="flex flex-1 flex-col">
+          <span class="text-lg font-bold text-foreground-c">${titulo}</span>
+          <span class="text-sm font-medium text-muted-c">${subtitulo}</span>
+        </span>
+        ${icon("chevron-down", `h-6 w-6 shrink-0 text-muted-c transition-transform duration-300 ${open ? "rotate-180" : ""}`)}
+      </button>
+    </h2>
+    <h3 class="print-title">${titulo}</h3>
+    ${open ? `<div id="${panelId}" role="region" aria-labelledby="${btnId}" class="section-body">${contentHtml}</div>` : ""}
+  </section>`;
+}
+
+/* =====================================================================================
+   RENDER: Tabla de socios deudores agrupada por morosidad
+===================================================================================== */
+
+const ORDEN_GRUPOS = ["Crítico", "Vencido", "Al día"];
+const GRUPO_ACCENT = { "Crítico": "danger", "Vencido": "warning", "Al día": "success" };
+
+function renderFilaSocio(socio){
+  const mora = morosidadSocio(socio);
+  const adeudadas = cuotasAdeudadas(socio);
+  const open = state.expanded.has(socio.id);
+  const detalleId = `detalle-${socio.id}`;
+
+  const filaPrincipal = `
+    <tr class="data-row" data-action="toggle-socio" data-socio-id="${socio.id}">
+      <td class="px-4 py-3">
+        <button type="button" aria-expanded="${open}" aria-controls="${detalleId}" data-action="toggle-socio" data-socio-id="${socio.id}" class="row-toggle-btn w-full">
+          ${icon("chevron-right", `h-4 w-4 shrink-0 text-muted-c transition-transform duration-200 ${open ? "rotate-90" : ""} print-hide`)}
+          <span class="flex flex-col">
+            <span class="font-bold text-foreground-c">${socio.nombre} ${socio.apellido}</span>
+            <span class="text-xs font-medium text-muted-c">${socio.identificador}</span>
+          </span>
+        </button>
+      </td>
+      <td class="hidden px-4 py-3 text-sm text-muted-c md:table-cell">
+        <span class="flex items-center gap-1.5 mb-1">${icon("phone", "h-3.5 w-3.5")}${socio.telefono}</span>
+        <span class="flex items-center gap-1.5">${icon("mail", "h-3.5 w-3.5")}${socio.email}</span>
+      </td>
+      <td class="hidden px-4 py-3 text-sm font-medium text-foreground-c lg:table-cell">${socio.membresia.nombre}</td>
+      <td class="px-4 py-3 text-sm font-medium text-foreground-c">${adeudadas.length} <span class="text-muted-c">cuota(s)</span></td>
+      <td class="px-4 py-3 text-right text-base font-bold text-foreground-c">${formatMoneda(montoAdeudado(socio))}</td>
+      <td class="px-4 py-3">${badgeMorosidad(mora)}</td>
+    </tr>`;
+
+  const filaDetalle = open ? `
+    <tr id="${detalleId}" class="detail-row">
+      <td colspan="6" class="px-4 py-4">
+        <div class="detail-box">
+          <p class="detail-title">Detalle de Cuotas Impagas</p>
+          <ul class="detail-list">
+            ${adeudadas.map((c) => `
+              <li class="detail-item">
+                <span class="font-bold text-foreground-c min-w-[120px]">${formatPeriodo(c.periodo)}</span>
+                <span class="text-muted-c flex-1">Vencimiento: ${formatFecha(c.fechaVencimiento)}</span>
+                <span class="font-bold text-foreground-c mr-4">${formatMoneda(c.montoOriginal)}</span>
+                ${badgeCuota(c.estado)}
+              </li>`).join("")}
+          </ul>
+        </div>
+      </td>
+    </tr>` : "";
+
+  return filaPrincipal + filaDetalle;
+}
+
+function renderGrupoSocios(grupo, sociosGrupo){
+  const accent = GRUPO_ACCENT[grupo];
+  return `
+  <div class="group-block ${accent}">
+    <div class="group-header">
+      <div class="flex items-center gap-3">
+        ${badgeMorosidad(grupo)}
+        <span class="text-sm font-bold text-foreground-c">${sociosGrupo.length} socio(s) en esta categoría</span>
+      </div>
+    </div>
+    <div style="max-height:480px; overflow:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Datos del Socio</th>
+            <th scope="col" class="hidden md:table-cell">Contacto</th>
+            <th scope="col" class="hidden lg:table-cell">Membresía</th>
+            <th scope="col">Adeuda</th>
+            <th scope="col" class="text-right">Monto a Cobrar</th>
+            <th scope="col">Estado Real</th>
+          </tr>
+        </thead>
+        <tbody>${sociosGrupo.map(renderFilaSocio).join("")}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function renderDeudoresTable(sociosFiltrados){
+  const grupos = ORDEN_GRUPOS
+    .map((g) => ({ grupo: g, socios: sociosFiltrados.filter((s) => morosidadSocio(s) === g) }))
+    .filter((g) => g.socios.length > 0);
+
+  if (grupos.length === 0){
+    return emptyState("check-circle", "Excelente, no hay socios deudores que coincidan con los filtros actuales.");
+  }
+
+  return `<div class="flex flex-col gap-6 p-5">
+    ${grupos.map((g) => renderGrupoSocios(g.grupo, g.socios)).join("")}
+  </div>`;
+}
+
+/* =====================================================================================
+   RENDER: Tabla de pagos
+===================================================================================== */
+
+function renderPagosTable(pagosFiltrados){
+  if (pagosFiltrados.length === 0){
+    return emptyState("receipt", "Aún no se han registrado ingresos para el período o filtros seleccionados.");
+  }
+  const total = pagosFiltrados.reduce((acc, p) => acc + p.monto, 0);
+
+  return `
+  <div class="p-5">
+    <div class="rounded-lg border border-border" style="overflow:hidden;">
+      <div style="max-height:500px; overflow:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Fecha de Pago</th>
+              <th scope="col">Socio Remitente</th>
+              <th scope="col" class="hidden sm:table-cell">Período Abonado</th>
+              <th scope="col" class="hidden md:table-cell">N° Comprobante</th>
+              <th scope="col">Método de Ingreso</th>
+              <th scope="col" class="text-right">Monto Recaudado</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pagosFiltrados.map((p) => `
+              <tr class="data-row">
+                <td class="px-4 py-3 text-sm font-medium text-foreground-c">${formatFecha(p.fecha)}</td>
+                <td class="px-4 py-3 text-sm font-bold text-foreground-c">${p.socioNombre}</td>
+                <td class="hidden px-4 py-3 text-sm font-medium text-muted-c sm:table-cell">${formatPeriodo(p.periodo)}</td>
+                <td class="hidden px-4 py-3 text-sm font-mono text-muted-c md:table-cell">${p.comprobante}</td>
+                <td class="px-4 py-3">${metodoChip(p.metodo)}</td>
+                <td class="px-4 py-3 text-right text-base font-bold text-success">${formatMoneda(p.monto)}</td>
+              </tr>`).join("")}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5" class="uppercase tracking-wide text-muted-c">Total de ingresos confirmados (${pagosFiltrados.length} operaciones)</td>
+              <td class="text-right text-lg font-bold text-foreground-c">${formatMoneda(total)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* =====================================================================================
+   RENDER: Panel principal (sin renderHeader)
+===================================================================================== */
+
+function renderDashboard(){
+  const { sociosFiltrados, pagosFiltrados, desdeIdx, hastaIdx, a, b } = computeFiltrados();
+  const kpis = computeKpis(sociosFiltrados, pagosFiltrados);
+
+  const rangoTexto = `${formatPeriodo(desdeIdx === a ? state.filtros.desde : state.filtros.hasta)} — ${formatPeriodo(hastaIdx === b ? state.filtros.hasta : state.filtros.desde)}`;
+
+  return `
+  <div class="mx-auto grid max-w-7xl grid-cols-12 gap-5 px-5 py-6 md:gap-6 md:px-8 md:py-8">
+    
+    <div class="col-span-12">
+      ${renderFilters()}
+    </div>
+
+    <div class="col-span-12">
+      <h2 class="mb-4 text-lg font-bold text-foreground-c md:text-xl">Resumen de ingresos <span class="text-muted-c font-medium block sm:inline mt-1 sm:mt-0">· Período: ${rangoTexto}</span></h2>
+      
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        ${kpis.map(renderKpiCard).join("")}
+      </div>
+    </div>
+
+    <div class="col-span-12">
+      ${renderSection("deudores", "Listado de Socios deudores", "Listado de cuentas por cobrar priorizando casos críticos que requieren contacto inmediato.", "alert-triangle", renderDeudoresTable(sociosFiltrados))}
+    </div>
+
+    <div class="col-span-12">
+      ${renderSection("pagos", "Historial de Pagos Recibidos", "Registro detallado de transacciones exitosas e ingresos a caja en el período seleccionado.", "wallet", renderPagosTable(pagosFiltrados))}
+    </div>
+
+    <div class="col-span-12 mt-4 flex justify-end gap-4 print-hide border-t border-border pt-6">
+      <button type="button" onclick="imprimirMorosidad()" class="btn btn-outline text-base px-6 shadow-sm hover:-translate-y-0.5 transition-transform">
+        <i data-lucide="printer" class="h-5 w-5"></i> Imprimir Reporte de Morosidad
+      </button>
+      <button type="button" onclick="imprimirCaja()" class="btn btn-primary text-base px-6 shadow-md shadow-primary/20 hover:-translate-y-0.5 transition-transform">
+        <i data-lucide="printer" class="h-5 w-5"></i> Imprimir Reporte de Ingresos
+      </button>
+    </div>
+  </div>`;
+}
+
+/* =====================================================================================
+   RENDER RAÍZ (sin renderHeader - la navbar es estática)
+===================================================================================== */
+
+function render(){
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <main class="flex-1 pb-10">
+      ${renderDashboard()}
+    </main>
+  `;
+  if (window.lucide) window.lucide.createIcons();
+}
+
+/* =====================================================================================
+   FUNCIONES DE IMPRESIÓN
+===================================================================================== */
+
+function imprimirMorosidad(){
+  const { sociosFiltrados } = computeFiltrados();
+  const deudores = sociosFiltrados.filter((s) => {
+    const mora = morosidadSocio(s);
+    return mora === "Crítico" || mora === "Vencido";
+  });
+
+  const criticos = deudores.filter((s) => morosidadSocio(s) === "Crítico").map((s) => ({
+    nombre: s.nombre,
+    apellido: s.apellido,
+    identificador: s.identificador,
+    telefono: s.telefono,
+    email: s.email,
+    cuotasAdeudadas: cuotasAdeudadas(s).length,
+    monto: montoAdeudado(s)
+  }));
+
+  const vencidos = deudores.filter((s) => morosidadSocio(s) === "Vencido").map((s) => ({
+    nombre: s.nombre,
+    apellido: s.apellido,
+    identificador: s.identificador,
+    telefono: s.telefono,
+    email: s.email,
+    cuotasAdeudadas: cuotasAdeudadas(s).length,
+    monto: montoAdeudado(s)
+  }));
+
+  const totalDeuda = deudores.reduce((acc, s) => acc + montoAdeudado(s), 0);
+  const subtotalCritico = criticos.reduce((acc, s) => acc + s.monto, 0);
+  const subtotalVencido = vencidos.reduce((acc, s) => acc + s.monto, 0);
+
+  const rangoDesde = `${MESES[state.filtros.desde.mes - 1]} ${state.filtros.desde.anio}`;
+  const rangoHasta = `${MESES[state.filtros.hasta.mes - 1]} ${state.filtros.hasta.anio}`;
+
+  const data = {
+    type: "morosidad",
+    criticos: criticos,
+    vencidos: vencidos,
+    totalDeuda: totalDeuda,
+    subtotalCritico: subtotalCritico,
+    subtotalVencido: subtotalVencido,
+    filtros: { desde: rangoDesde, hasta: rangoHasta }
+  };
+
+  sessionStorage.setItem("reporteMorosidad", JSON.stringify(data));
+  window.open("reporte-morosidad.html", "_blank");
+}
+
+function imprimirCaja(){
+  const { pagosFiltrados } = computeFiltrados();
+
+  const totalIngresos = pagosFiltrados.reduce((acc, p) => acc + p.monto, 0);
+  const rangoDesde = `${MESES[state.filtros.desde.mes - 1]} ${state.filtros.desde.anio}`;
+  const rangoHasta = `${MESES[state.filtros.hasta.mes - 1]} ${state.filtros.hasta.anio}`;
+  const metodoLabel = state.filtros.metodo === "Todos" ? "Todos los métodos" : state.filtros.metodo;
+
+  const pagos = pagosFiltrados.map((p) => {
+    const socio = SOCIOS.find((s) => s.id === p.socioId);
+    return {
+      fecha: p.fecha,
+      socioNombre: p.socioNombre,
+      membresia: socio ? socio.membresia.nombre : "N/D",
+      periodo: formatPeriodo(p.periodo),
+      comprobante: p.comprobante,
+      metodo: p.metodo,
+      monto: p.monto
+    };
+  });
+
+  const data = {
+    type: "ingresos",
+    pagos: pagos,
+    totalIngresos: totalIngresos,
+    filtros: { desde: rangoDesde, hasta: rangoHasta, metodo: metodoLabel }
+  };
+
+  sessionStorage.setItem("reporteIngresos", JSON.stringify(data));
+  window.open("reporte-ingresos.html", "_blank");
+}
+
+/* =====================================================================================
+   EVENTOS
+===================================================================================== */
+
+document.addEventListener("click", (e) => {
+  const target = e.target.closest("[data-action]");
+  if (!target) return;
+  const action = target.dataset.action;
+
+  if (action === "toggle-section"){
+    const id = target.dataset.sectionId;
+    state.sectionOpen[id] = !state.sectionOpen[id];
+    render();
+  }
+  else if (action === "toggle-socio"){
+    const id = target.dataset.socioId;
+    if (state.expanded.has(id)) state.expanded.delete(id); else state.expanded.add(id);
+    render();
+  }
+  else if (action === "filtros-clear"){
+    state.draft = cloneFiltros(FILTROS_INICIALES);
+    state.filtros = cloneFiltros(FILTROS_INICIALES);
+    render();
+  }
+  else if (action === "filtros-apply"){
+    state.filtros = cloneFiltros(state.draft);
+    render();
+  }
+});
+
+document.addEventListener("change", (e) => {
+  const field = e.target && e.target.dataset ? e.target.dataset.field : null;
+  if (!field) return;
+  const val = e.target.value;
+  if (field === "desde-mes") state.draft.desde.mes = Number(val);
+  else if (field === "desde-anio") state.draft.desde.anio = Number(val);
+  else if (field === "hasta-mes") state.draft.hasta.mes = Number(val);
+  else if (field === "hasta-anio") state.draft.hasta.anio = Number(val);
+  else if (field === "morosidad") state.draft.morosidad = val;
+  else if (field === "metodo") state.draft.metodo = val;
+});
+
+/* =====================================================================================
+   INICIO
+===================================================================================== */
+render();
+</script>
+</body>
+</html>

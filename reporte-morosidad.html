@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Reporte Impreso - Morosidad</title>
+  <style>
+    /* 1. Configuración de la página física */
+    @page { 
+      size: A4; 
+      margin: 0; /* Dejamos el margen en 0 aquí para controlarlo milimétricamente con el padding del contenedor */
+    }
+    
+    /* 2. Estilos generales */
+    body { 
+      font-family: "Times New Roman", Times, serif; 
+      font-size: 11pt; 
+      color: #000000; 
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box; 
+      background-color: #e0e0e0; /* Fondo gris para que la hoja resalte en pantalla */
+    }
+    
+    * { box-sizing: inherit; }
+
+    /* 3. Contenedor que simula la hoja A4 */
+    #report-content {
+      width: 210mm; /* Ancho exacto A4 */
+      min-height: 297mm; /* Alto exacto A4 */
+      padding: 20mm; /* MARGEN INTERNO DEL REPORTE */
+      margin: 20px auto; /* Centrado en la pantalla */
+      background-color: #ffffff;
+      box-shadow: 0px 0px 10px rgba(0,0,0,0.3); /* Sombra para simular papel en pantalla */
+    }
+
+    /* 4. Comportamiento exclusivo para la impresora */
+    @media print {
+      body {
+        background-color: #ffffff; /* Quitamos el fondo gris al imprimir */
+      }
+      #report-content {
+        margin: 0; /* Quitamos el centrado de pantalla */
+        box-shadow: none; /* Sin sombras al imprimir */
+        width: 100%; /* Ocupa el 100% del papel físico */
+        min-height: auto;
+      }
+    }
+
+    /* 5. Encabezado del reporte */
+    .report-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 25px; }
+    .company-name { font-size: 14pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+    .report-title { font-size: 18pt; font-weight: bold; margin: 10px 0; }
+    .report-meta { font-size: 10pt; color: #333; margin-top: 15px; text-align: left; }
+    .meta-line { margin-bottom: 4px; }
+    .section-title { font-size: 13pt; font-weight: bold; text-transform: uppercase; border-bottom: 1px solid #666; margin-bottom: 15px; padding-bottom: 3px; page-break-after: avoid; }
+    
+    /* 6. REDISEÑO: Faja de Indicadores Integrada (Estilo Financiero Profesional) */
+    .summary-container { 
+      display: flex; 
+      justify-content: space-around; 
+      width: 100%; 
+      margin-bottom: 35px; 
+      border-top: 1.5px solid #000; /* Líneas de encuadre elegantes */
+      border-bottom: 1.5px solid #000; 
+      padding: 14px 0; 
+    }
+    .summary-box { 
+      flex: 1; 
+      text-align: center; 
+      border-right: 1px solid #ccc; /* Divisor vertical suave */
+      padding: 0 10px;
+    }
+    .summary-box:last-child { 
+      border-right: none; /* Quitamos el último divisor para que no quede huérfano */
+    }
+    .summary-label { 
+      font-size: 8.5pt; 
+      text-transform: uppercase; 
+      margin-bottom: 5px; 
+      color: #444; 
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+    .summary-value { 
+      font-size: 15pt; 
+      font-weight: bold; 
+      color: #000;
+    }
+
+    /* 7. Tablas y Contenido */
+    table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 20px; }
+    th { border-bottom: 1px solid #000; padding: 8px 5px; text-align: left; font-weight: bold; vertical-align: bottom; }
+    td { padding: 8px 5px; vertical-align: top; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .control-break { background-color: #eeeeee; font-weight: bold; border-top: 1px solid #000; border-bottom: 1px solid #000; page-break-after: avoid; }
+    .control-break td { padding: 6px 5px; }
+    .row-detail { border-bottom: 1px dotted #ccc; page-break-inside: avoid; }
+    .subtotal-row { font-style: italic; }
+    .subtotal-row td { border-top: 1px dashed #000; padding-top: 8px; padding-bottom: 15px; }
+    .total-row { font-weight: bold; font-size: 11pt; }
+    .total-row td { border-top: 2px solid #000; border-bottom: 2px double #000; padding-top: 10px; padding-bottom: 10px; }
+    .contact-info { font-size: 9pt; color: #333; margin-top: 3px; }
+    .end-of-report { text-align: center; margin-top: 50px; font-weight: bold; font-size: 10pt; border-top: 1px solid #000; padding-top: 15px; page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <div id="report-content"></div>
+
+  <script>
+    function formatMoneda(valor) {
+      return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(valor);
+    }
+
+    function formatFecha(iso) {
+      return new Date(iso).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function renderReport(data) {
+      const ahora = new Date();
+      const fechaHora = String(ahora.getDate()).padStart(2, "0") + "/" + String(ahora.getMonth() + 1).padStart(2, "0") + "/" + ahora.getFullYear() + " - " + String(ahora.getHours()).padStart(2, "0") + ":" + String(ahora.getMinutes()).padStart(2, "0") + " hs";
+
+      let html = '';
+      html += '<div class="report-header">';
+      html += '  <div class="company-name">Sporting Gym</div>';
+      html += '  <div class="report-title">REPORTE DE SOCIOS EN MORA</div>';
+      html += '  <div class="report-meta">';
+      html += '    <div class="meta-line"><strong>Fecha y Hora de Emisión:</strong> ' + fechaHora + '</div>';
+      html += '    <div class="meta-line"><strong>Emitido por:</strong> Sistema de Gestión (Usuario: Administración)</div>';
+      html += '    <div class="meta-line"><strong>Filtros Aplicados:</strong> Período analizado: ' + data.filtros.desde + ' a ' + data.filtros.hasta + ' | Incluye estados: Crítico y Vencido</div>';
+      html += '  </div>';
+      html += '</div>';
+
+      html += '<div class="section-title">Resumen de Cartera en Mora</div>';
+      html += '<div class="summary-container">';
+      html += '  <div class="summary-box">';
+      html += '    <div class="summary-label">Total Deuda Pendiente</div>';
+      html += '    <div class="summary-value">' + formatMoneda(data.totalDeuda) + '</div>';
+      html += '  </div>';
+      html += '  <div class="summary-box">';
+      html += '    <div class="summary-label">Casos Críticos (&gt;2 meses)</div>';
+      html += '    <div class="summary-value">' + data.criticos.length + ' Socio' + (data.criticos.length !== 1 ? 's' : '') + '</div>';
+      html += '  </div>';
+      html += '  <div class="summary-box">';
+      html += '    <div class="summary-label">Casos Vencidos (1 mes)</div>';
+      html += '    <div class="summary-value">' + data.vencidos.length + ' Socio' + (data.vencidos.length !== 1 ? 's' : '') + '</div>';
+      html += '  </div>';
+      html += '</div>';
+
+      html += '<div class="section-title">Detalle de Gestión de Cuentas por Cobrar</div>';
+      html += '<table>';
+      html += '<thead>';
+      html += '  <tr>';
+      html += '    <th style="width: 30%;">Socio / Identificación</th>';
+      html += '    <th style="width: 35%;">Datos de Contacto</th>';
+      html += '    <th class="text-center" style="width: 15%;">Cuotas atrasadas</th>';
+      html += '    <th class="text-right" style="width: 20%;">Monto a Reclamar</th>';
+      html += '  </tr>';
+      html += '</thead>';
+      html += '<tbody>';
+
+      if (data.criticos.length > 0) {
+        html += '<tr class="control-break"><td colspan="4">PRIORIDAD ALTA: Estado de Morosidad CRÍTICO (Bloqueo de acceso sugerido)</td></tr>';
+        data.criticos.forEach(function(s) {
+          html += '<tr class="row-detail">';
+          html += '  <td><strong>' + s.nombre + ' ' + s.apellido + '</strong><br><span class="contact-info">' + s.identificador + '</span></td>';
+          html += '  <td>Tel: ' + s.telefono + '<br><span class="contact-info">Email: ' + s.email + '</span></td>';
+          html += '  <td class="text-center">' + s.cuotasAdeudadas + '</td>';
+          html += '  <td class="text-right">' + formatMoneda(s.monto) + '</td>';
+          html += '</tr>';
+        });
+        html += '<tr class="subtotal-row"><td colspan="3" class="text-right">Subtotal Riesgo Crítico:</td><td class="text-right">' + formatMoneda(data.subtotalCritico) + '</td></tr>';
+      }
+
+      if (data.vencidos.length > 0) {
+        html += '<tr class="control-break"><td colspan="4">PRIORIDAD MEDIA: Estado de Morosidad VENCIDO (Aviso de pago sugerido)</td></tr>';
+        data.vencidos.forEach(function(s) {
+          html += '<tr class="row-detail">';
+          html += '  <td><strong>' + s.nombre + ' ' + s.apellido + '</strong><br><span class="contact-info">' + s.identificador + '</span></td>';
+          html += '  <td>Tel: ' + s.telefono + '<br><span class="contact-info">Email: ' + s.email + '</span></td>';
+          html += '  <td class="text-center">' + s.cuotasAdeudadas + '</td>';
+          html += '  <td class="text-right">' + formatMoneda(s.monto) + '</td>';
+          html += '</tr>';
+        });
+        html += '<tr class="subtotal-row"><td colspan="3" class="text-right">Subtotal Riesgo Vencido:</td><td class="text-right">' + formatMoneda(data.subtotalVencido) + '</td></tr>';
+      }
+
+      html += '<tr class="total-row"><td colspan="3" class="text-right">TOTAL GENERAL:</td><td class="text-right">' + formatMoneda(data.totalDeuda) + '</td></tr>';
+      html += '</tbody></table>';
+
+      html += '<div class="end-of-report">';
+      html += '  *** FIN DEL REPORTE ***';
+      html += '  <div style="font-weight: normal; margin-top: 5px; font-style: italic;">Documento generado para uso administrative exclusivo.</div>';
+      html += '</div>';
+
+      document.getElementById('report-content').innerHTML = html;
+
+      setTimeout(function() {
+        window.print();
+      }, 500);
+    }
+
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'morosidad') {
+        renderReport(e.data);
+      }
+    });
+
+    window.addEventListener('load', function() {
+      try {
+        var stored = sessionStorage.getItem('reporteMorosidad');
+        if (stored) {
+          renderReport(JSON.parse(stored));
+          sessionStorage.removeItem('reporteMorosidad');
+        }
+      } catch (err) {}
+    });
+  </script>
+</body>
+</html>

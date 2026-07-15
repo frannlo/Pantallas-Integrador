@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gestión de Membresías</title>
+<meta name="description" content="Administración de planes y precios de membresías del gimnasio." />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+<link rel="stylesheet" href="membresias.css">
+</head>
+<body>
+
+<nav class="top-navbar">
+    <div class="navbar-left-group">
+        <div class="user-profile">
+            <div class="user-info">
+                <p class="user-name">Recepcionista</p>
+                <p class="user-branch">Sucursal Central</p>
+            </div>
+            <div class="avatar">R</div>
+        </div>
+        <div class="brand">
+            <div class="brand-icon"><span class="material-symbols-outlined">fitness_center</span></div>
+            <div class="brand-text">
+                <h1>Sistema Sporting Gym</h1>
+            </div>
+        </div>
+    </div>
+    <ul class="nav-menu">
+        <a href="index.html" class="nav-item"><span class="material-symbols-outlined">account_balance_wallet</span>Panel de Cobranzas</a>
+        <a href="socios.html" class="nav-item"><span class="material-symbols-outlined">group</span>Socios</a>
+        <a href="cuotas.html" class="nav-item"><span class="material-symbols-outlined">receipt_long</span>Cuotas</a>
+        <a href="pagos.html" class="nav-item"><span class="material-symbols-outlined">payments</span>Pagos</a>
+        <a href="membresias.html" class="nav-item active"><span class="material-symbols-outlined">card_membership</span>Membresías</a>
+        <a href="configuracion.html" class="nav-item"><span class="material-symbols-outlined">settings</span>Configuración</a>
+    </ul>
+</nav>
+
+<div id="app" class="flex flex-col flex-1"></div>
+
+<script src="membresias.js"></script>
+</body>
+</html>

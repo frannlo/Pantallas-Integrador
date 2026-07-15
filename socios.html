@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socios - Sporting GYM</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+
+    <link rel="stylesheet" href="socios.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="top-navbar">
+        <div class="navbar-left-group">
+            <div class="user-profile">
+                <div class="user-info">
+                    <p class="user-name">Recepcionista</p>
+                    <p class="user-branch">Sucursal Central</p>
+                </div>
+                <div class="avatar">R</div>
+            </div>
+
+            <div class="brand">
+                <div class="brand-icon">
+                    <span class="material-symbols-outlined">fitness_center</span>
+                </div>
+                <div class="brand-text">
+                    <h1>Sistema Sporting Gym</h1>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav-menu">
+            <a href="index.html" class="nav-item">
+                <span class="material-symbols-outlined">account_balance_wallet</span>
+                Panel de Cobranzas
+            </a>
+            <a href="socios.html" class="nav-item active" style="background-color: #2563eb; color: #ffffff">
+                <span class="material-symbols-outlined">group</span>
+                Socios
+            </a>
+            <a href="#" class="nav-item">
+                <span class="material-symbols-outlined">receipt_long</span>
+                Cuotas
+            </a>
+            <a href="#" class="nav-item">
+                <span class="material-symbols-outlined">payments</span>
+                Pagos
+            </a>
+            <a href="membresias.html" class="nav-item">
+                <span class="material-symbols-outlined">card_membership</span>
+                Membresías
+            </a>
+            <a href="#" class="nav-item">
+                <span class="material-symbols-outlined">settings</span>
+                Configuración
+            </a>
+        </ul>
+    </nav>
+
+    <div class="toolbar">
+        <div class="action-buttons">
+            <button class="btn btn-primary active" id="btnAlta">
+                <span class="material-symbols-outlined" style="font-size: 18px;">add</span>
+                Alta
+            </button>
+            <button class="btn btn-danger" id="btnBaja">
+                <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
+                Baja
+            </button>
+            <button class="btn btn-outline" id="btnMod">
+                <span class="material-symbols-outlined" style="font-size: 18px;">edit</span>
+                Modificación
+            </button>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-title-group">
+                <button class="btn btn-link" id="btnVolverListado" style="display: none;">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
+                    Volver al Listado General de Socios
+                </button>
+                <h1 class="page-title" id="pageTitle">Listado General de Socios</h1>
+            </div>
+            <div class="search-shell" id="searchShell">
+                <div class="search-container">
+                    <input type="text" class="form-control" id="inputBusquedaSocio" placeholder="Buscar por DNI, nombre o apellido...">
+                    <button class="btn btn-primary" id="btnBuscarSocio">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">search</span>
+                    </button>
+                </div>
+                <div class="search-message" id="searchMessage"></div>
+            </div>
+        </div>
+
+        <div id="listadoSociosView" class="panel panel-listado" style="margin-bottom: 2rem;">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>DNI</th>
+                            <th>Nombre</th>
+                            <th>Apellido</th>
+                            <th>Tipo de membresía</th>
+                            <th>Teléfono</th>
+                            <th>Mail</th>
+                            <th>Estado</th>
+                            <th class="actions-header" id="actionsHeader" style="display: none;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaSociosBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="fichaSociosView" class="panel" style="display: none; margin-bottom: 2rem;">
+            <h2 class="section-title" id="fichaTitle">Ficha de Socio</h2>
+
+            <div class="form-section">
+                <div class="section-header">
+                    <span class="material-symbols-outlined" style="font-size: 16px;">badge</span>
+                    Datos de Identificación
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Tipo Doc. <span>*</span></label>
+                        <select class="form-control" id="selectTipoDoc" disabled>
+                            <option value="">Seleccione...</option>
+                            <option value="DNI">DNI</option>
+                            <option value="Pasaporte">Pasaporte</option>
+                        </select>
+                        <span id="mensajeTipoDoc" style="display: none; color: var(--accent-red); font-size: 0.70rem; margin-top: 0.25rem; line-height: 1.2;">
+                            * Ingrese el tipo de documento para habilitar el número.
+                        </span>
+                    </div>
+
+                    <div class="form-group dni-container">
+                        <label>N° Documento <span>*</span></label>
+                        <div class="dni-input-wrapper">
+                            <input type="text" class="form-control" id="inputDNI" placeholder="Sólo números" disabled>
+                            <button class="btn btn-primary" id="btnVerificar" style="display: none; padding: 0.4rem 0.8rem;">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">search_check</span>
+                            </button>
+                        </div>
+                        <span id="mensajeDNI" style="display: none; color: var(--accent-red); font-size: 0.70rem; margin-top: 0.25rem; line-height: 1.2;">
+                            * Verifique el N° de Documento para habilitar los demás campos.
+                        </span>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Nombre/s <span>*</span></label>
+                        <input type="text" class="form-control" id="inputNombre" placeholder="Ingrese nombre" disabled>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Apellido/s <span>*</span></label>
+                        <input type="text" class="form-control" id="inputApellido" placeholder="Ingrese apellido" disabled>
+                    </div>
+
+                    <div style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                        <div class="form-group fecha-nacimiento-container">
+                            <label>Fecha de Nacimiento</label>
+                            <input type="date" class="form-control" id="inputFechaNacimiento" min="1940-01-01" max="2026-12-31" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label>Sexo</label>
+                            <select class="form-control" id="selectSexo" disabled>
+                                <option value="">Seleccione...</option>
+                                <option value="Femenino">Femenino</option>
+                                <option value="Masculino">Masculino</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="section-header">
+                    <span class="material-symbols-outlined" style="font-size: 16px;">location_on</span>
+                    Domicilio y Contacto
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>País</label>
+                        <select class="form-control" id="selectPais" disabled>
+                            <option value="">Seleccione País...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Provincia</label>
+                        <select class="form-control" id="selectProvincia" disabled>
+                            <option value="">Seleccione Provincia...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Localidad</label>
+                        <select class="form-control" id="selectLocalidad" disabled>
+                            <option value="">Seleccione Localidad...</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Calle y Número</label>
+                        <input type="text" class="form-control" id="inputCalle" placeholder="Ej. Av. Siempre Viva 123" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Teléfono</label>
+                        <input type="tel" class="form-control" id="inputTelefono" placeholder="Ej. 11-2233-4455" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Email de Contacto</label>
+                        <input type="email" class="form-control" id="inputEmail" placeholder="correo@ejemplo.com" disabled>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section" id="paymentSection" style="margin-bottom: 0;">
+                <div class="section-header">
+                    <span class="material-symbols-outlined" style="font-size: 16px;">payments</span>
+                    Método de Pago
+                </div>
+                <div class="payment-grid">
+                    <div class="form-group">
+                        <label>Seleccione método de pago <span>*</span></label>
+                        <select class="form-control" id="selectMetodoPago" disabled>
+                            <option value="">Seleccione...</option>
+                            <option value="efectivo">Efectivo</option>
+                            <option value="transferencia">Transferencia</option>
+                            <option value="tarjeta">Tarjeta de Crédito</option>
+                            <option value="billetera">Billetera Virtual</option>
+                            <option value="mixto">Efectivo + Transferencia</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="containerMontoEfectivo" style="display: none;">
+                        <label>Monto a abonar en Efectivo ($) <span>*</span></label>
+                        <input type="number" class="form-control" id="inputMontoEfectivo" placeholder="Ej. 15000" disabled>
+                    </div>
+
+                    <div class="form-group" id="containerComprobante" style="display: none;">
+                        <label>Adjuntar Comprobante (PDF/JPG) <span>*</span></label>
+                        <input type="file" class="form-control file-input-fix" id="inputComprobante" accept=".pdf,.jpg,.jpeg,.png" disabled>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions" id="contenedorBotonesSocio" style="display: none;"></div>
+        </div>
+    </main>
+
+    <div class="modal-backdrop" id="confirmModal" style="display: none;">
+        <div class="modal-card">
+            <h3 id="modalTitle">Confirmación</h3>
+            <p id="modalMessage"></p>
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="btnCancelarModal">Cancelar</button>
+                <button class="btn btn-primary" id="btnConfirmarModal"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="socios.js"></script>
+</body>
+</html>
