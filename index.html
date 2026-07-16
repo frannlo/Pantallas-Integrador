@@ -407,7 +407,7 @@
             <span class="material-symbols-outlined">receipt_long</span>
             Cuotas
         </a>
-        <a href="#" class="nav-item">
+        <a href="pagos.html" class="menu-item">
             <span class="material-symbols-outlined">payments</span>
             Pagos
         </a>
@@ -523,12 +523,13 @@ function pct(actual, base){ if (base === 0) return 0; return Math.round(((actual
    ESTADO DE LA APLICACIÓN
 ===================================================================================== */
 
-const FILTROS_INICIALES = { desde: { mes: 1, anio: 2025 }, hasta: { mes: 7, anio: 2025 }, morosidad: "Todos", metodo: "Todos" };
-const cloneFiltros = (f) => ({ desde: { ...f.desde }, hasta: { ...f.hasta }, morosidad: f.morosidad, metodo: f.metodo });
+const FILTROS_CAJA_INICIALES = { desde: { mes: 1, anio: 2025 }, hasta: { mes: 7, anio: 2025 }, metodo: "Todos", busqueda: "" };
+const cloneFiltrosCaja = (f) => ({ desde: { ...f.desde }, hasta: { ...f.hasta }, metodo: f.metodo, busqueda: f.busqueda });
 
 const state = {
-  filtros: cloneFiltros(FILTROS_INICIALES),
-  draft: cloneFiltros(FILTROS_INICIALES),
+  filtrosCaja: cloneFiltrosCaja(FILTROS_CAJA_INICIALES),
+  draftCaja: cloneFiltrosCaja(FILTROS_CAJA_INICIALES),
+  busquedaDeudores: "",
   sectionOpen: { deudores: true, pagos: true },
   expanded: new Set(),
 };
@@ -576,42 +577,47 @@ function anioOptions(selected){
    RENDER: KPIs
 ===================================================================================== */
 
-function computeFiltrados(){
-  const a = periodoIndex(state.filtros.desde);
-  const b = periodoIndex(state.filtros.hasta);
+function obtenerIngresosFiltrados(){
+  const a = periodoIndex(state.filtrosCaja.desde);
+  const b = periodoIndex(state.filtrosCaja.hasta);
   const desdeIdx = Math.min(a, b);
   const hastaIdx = Math.max(a, b);
 
-  const sociosFiltrados = SOCIOS.filter((s) => {
-    const enRango = s.cuotas.some((c) => {
-      const idx = periodoIndex(c.periodo);
-      return idx >= desdeIdx && idx <= hastaIdx;
-    });
-    if (!enRango) return false;
-    if (state.filtros.morosidad !== "Todos") return morosidadSocio(s) === state.filtros.morosidad;
-    return true;
-  });
-
-  const pagosFiltrados = PAGOS.filter((p) => {
+  const pagos = PAGOS.filter((p) => {
     const idx = periodoIndex(p.periodo);
     const enRango = idx >= desdeIdx && idx <= hastaIdx;
-    const metodoOk = state.filtros.metodo === "Todos" || p.metodo === state.filtros.metodo;
-    return enRango && metodoOk;
+    const metodoOk = state.filtrosCaja.metodo === "Todos" || p.metodo === state.filtrosCaja.metodo;
+    const busquedaOk = state.filtrosCaja.busqueda.trim() === "" ||
+      p.socioNombre.toLowerCase().includes(state.filtrosCaja.busqueda.toLowerCase()) ||
+      p.comprobante.toLowerCase().includes(state.filtrosCaja.busqueda.toLowerCase());
+    return enRango && metodoOk && busquedaOk;
   }).sort((x, y) => new Date(y.fecha) - new Date(x.fecha));
 
-  return { sociosFiltrados, pagosFiltrados, desdeIdx, hastaIdx, a, b };
+  return { pagos, desdeIdx, hastaIdx, a, b };
 }
 
-function computeKpis(sociosFiltrados, pagosFiltrados){
+function obtenerDeudoresVigentes(){
+  const deudores = SOCIOS.filter((s) => {
+    const mora = morosidadSocio(s);
+    if (mora === "Al día") return false;
+    if (state.busquedaDeudores.trim() === "") return true;
+    const busqueda = state.busquedaDeudores.toLowerCase();
+    return s.nombre.toLowerCase().includes(busqueda) ||
+           s.apellido.toLowerCase().includes(busqueda) ||
+           s.identificador.toLowerCase().includes(busqueda);
+  });
+  return deudores;
+}
+
+function computeKpis(pagosFiltrados, deudores){
   const ingresos = pagosFiltrados.reduce((acc, p) => acc + p.monto, 0);
-  const deudores = sociosFiltrados.filter((s) => morosidadSocio(s) !== "Al día");
   const montoMora = deudores.reduce((acc, s) => acc + montoAdeudado(s), 0);
   const criticos = deudores.filter((s) => morosidadSocio(s) === "Crítico").length;
 
   return [
     { id: "ingresos", titulo: "Ingresos del período", valor: formatMoneda(ingresos), variacion: pct(ingresos, 145000), tendenciaTexto: "vs. período anterior", tono: "primary", icon: "wallet" },
     { id: "mora", titulo: "Deuda Pendiente (Mora)", valor: formatMoneda(montoMora), variacion: pct(montoMora, 420000), tendenciaTexto: `${criticos} socio(s) en estado crítico`, tono: "danger", icon: "alert-octagon" },
-    { id: "deudores", titulo: "Socios Deudores", valor: String(deudores.length), variacion: pct(deudores.length, 6), tendenciaTexto: "con cuotas impagas en el rango", tono: "warning", icon: "users" },
+    { id: "deudores", titulo: "Socios Deudores", valor: String(deudores.length), variacion: pct(deudores.length, 6), tendenciaTexto: "con cuotas impagas en el sistema", tono: "warning", icon: "users" },
   ];
 }
 
@@ -638,46 +644,45 @@ function renderKpiCard(kpi){
    RENDER: Filtros de consulta
 ===================================================================================== */
 
-function renderFilters(){
+function renderFiltrosCaja(){
   return `
   <div class="card p-5 print-hide">
     <div class="mb-5 flex items-center gap-2">
       ${icon("filter", "h-5 w-5 text-primary")}
-      <h2 class="text-base font-bold text-foreground-c uppercase tracking-wide">Filtros</h2>
+      <h2 class="text-base font-bold text-foreground-c uppercase tracking-wide">Filtros de Caja e Ingresos</h2>
     </div>
     <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
       <fieldset class="min-w-0">
         <legend class="field-label">Desde (Período)</legend>
         <div class="grid gap-2" style="grid-template-columns: 1fr 5.5rem;">
-          <select aria-label="Período desde - Mes" class="field" data-field="desde-mes">${mesOptions(state.draft.desde.mes)}</select>
-          <select aria-label="Período desde - Año" class="field" data-field="desde-anio">${anioOptions(state.draft.desde.anio)}</select>
+          <select aria-label="Período desde - Mes" class="field" data-field="desde-mes">${mesOptions(state.draftCaja.desde.mes)}</select>
+          <select aria-label="Período desde - Año" class="field" data-field="desde-anio">${anioOptions(state.draftCaja.desde.anio)}</select>
         </div>
       </fieldset>
       <fieldset class="min-w-0">
         <legend class="field-label">Hasta (Período)</legend>
         <div class="grid gap-2" style="grid-template-columns: 1fr 5.5rem;">
-          <select aria-label="Período hasta - Mes" class="field" data-field="hasta-mes">${mesOptions(state.draft.hasta.mes)}</select>
-          <select aria-label="Período hasta - Año" class="field" data-field="hasta-anio">${anioOptions(state.draft.hasta.anio)}</select>
+          <select aria-label="Período hasta - Mes" class="field" data-field="hasta-mes">${mesOptions(state.draftCaja.hasta.mes)}</select>
+          <select aria-label="Período hasta - Año" class="field" data-field="hasta-anio">${anioOptions(state.draftCaja.hasta.anio)}</select>
         </div>
       </fieldset>
       <div class="min-w-0">
-        <label for="f-morosidad" class="field-label">Estado de Morosidad</label>
-        <select id="f-morosidad" class="field" data-field="morosidad">
-          <option value="Todos" ${state.draft.morosidad === "Todos" ? "selected" : ""}>Todos los estados</option>
-          ${OPCIONES_MOROSIDAD.map((o) => `<option value="${o}" ${state.draft.morosidad === o ? "selected" : ""}>${o}</option>`).join("")}
+        <label for="f-metodo" class="field-label">Método de Pago</label>
+        <select id="f-metodo" class="field" data-field="metodo">
+          <option value="Todos" ${state.draftCaja.metodo === "Todos" ? "selected" : ""}>Todos los tipos</option>
+          ${METODOS_PAGO.map((mp) => `<option value="${mp}" ${state.draftCaja.metodo === mp ? "selected" : ""}>${mp}</option>`).join("")}
         </select>
       </div>
       <div class="min-w-0">
-        <label for="f-metodo" class="field-label">Método de Pago</label>
-        <select id="f-metodo" class="field" data-field="metodo">
-          <option value="Todos" ${state.draft.metodo === "Todos" ? "selected" : ""}>Todos los tipos</option>
-          ${METODOS_PAGO.map((mp) => `<option value="${mp}" ${state.draft.metodo === mp ? "selected" : ""}>${mp}</option>`).join("")}
-        </select>
+        <label for="f-busqueda-caja" class="field-label">Buscar Transaccional</label>
+        <div class="flex gap-2">
+          <input type="text" id="f-busqueda-caja" class="field" data-field="busqueda-caja" placeholder="Nombre o N° Comprobante" value="${state.draftCaja.busqueda}" />
+          <button type="button" data-action="filtros-apply" class="btn btn-primary shrink-0">${icon("search", "h-4 w-4")}Filtrar Caja</button>
+        </div>
       </div>
     </div>
-    <div class="mt-6 flex flex-wrap items-center justify-end gap-3 border-dashed pt-4">
+    <div class="mt-4 flex justify-end print-hide">
       <button type="button" data-action="filtros-clear" class="btn btn-outline">${icon("rotate-ccw", "h-4 w-4")}Limpiar Filtros</button>
-      <button type="button" data-action="filtros-apply" class="btn btn-primary">${icon("check-circle", "h-4 w-4")}Aplicar</button>
     </div>
   </div>`;
 }
@@ -791,16 +796,28 @@ function renderGrupoSocios(grupo, sociosGrupo){
   </div>`;
 }
 
-function renderDeudoresTable(sociosFiltrados){
+function renderDeudoresTable(deudores){
+  return `
+  <div class="p-5 print-hide">
+    <div class="mb-4 flex items-center gap-3">
+      <div class="flex-1">
+        <input type="text" id="busqueda-deudores" class="field" placeholder="Buscar por DNI, Nombre o Apellido..." value="${state.busquedaDeudores}" />
+      </div>
+    </div>
+  </div>
+  ${renderGruposDeudores(deudores)}`;
+}
+
+function renderGruposDeudores(deudores){
   const grupos = ORDEN_GRUPOS
-    .map((g) => ({ grupo: g, socios: sociosFiltrados.filter((s) => morosidadSocio(s) === g) }))
+    .map((g) => ({ grupo: g, socios: deudores.filter((s) => morosidadSocio(s) === g) }))
     .filter((g) => g.socios.length > 0);
 
   if (grupos.length === 0){
-    return emptyState("check-circle", "Excelente, no hay socios deudores que coincidan con los filtros actuales.");
+    return emptyState("check-circle", "Excelente, no hay socios deudores en el sistema.");
   }
 
-  return `<div class="flex flex-col gap-6 p-5">
+  return `<div class="flex flex-col gap-6 p-5 pt-0">
     ${grupos.map((g) => renderGrupoSocios(g.grupo, g.socios)).join("")}
   </div>`;
 }
@@ -858,32 +875,28 @@ function renderPagosTable(pagosFiltrados){
 ===================================================================================== */
 
 function renderDashboard(){
-  const { sociosFiltrados, pagosFiltrados, desdeIdx, hastaIdx, a, b } = computeFiltrados();
-  const kpis = computeKpis(sociosFiltrados, pagosFiltrados);
+  const { pagos, desdeIdx, hastaIdx, a, b } = obtenerIngresosFiltrados();
+  const deudores = obtenerDeudoresVigentes();
+  const kpis = computeKpis(pagos, deudores);
 
-  const rangoTexto = `${formatPeriodo(desdeIdx === a ? state.filtros.desde : state.filtros.hasta)} — ${formatPeriodo(hastaIdx === b ? state.filtros.hasta : state.filtros.desde)}`;
+  const rangoTexto = `${formatPeriodo(desdeIdx === a ? state.filtrosCaja.desde : state.filtrosCaja.hasta)} — ${formatPeriodo(hastaIdx === b ? state.filtrosCaja.hasta : state.filtrosCaja.desde)}`;
 
   return `
   <div class="mx-auto grid max-w-7xl grid-cols-12 gap-5 px-5 py-6 md:gap-6 md:px-8 md:py-8">
     
     <div class="col-span-12">
-      ${renderFilters()}
-    </div>
-
-    <div class="col-span-12">
       <h2 class="mb-4 text-lg font-bold text-foreground-c md:text-xl">Resumen de ingresos <span class="text-muted-c font-medium block sm:inline mt-1 sm:mt-0">· Período: ${rangoTexto}</span></h2>
-      
       <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         ${kpis.map(renderKpiCard).join("")}
       </div>
     </div>
 
     <div class="col-span-12">
-      ${renderSection("deudores", "Listado de Socios deudores", "Listado de cuentas por cobrar priorizando casos críticos que requieren contacto inmediato.", "alert-triangle", renderDeudoresTable(sociosFiltrados))}
+      ${renderSection("pagos", "Historial de Caja e Ingresos", "Registro detallado de transacciones exitosas e ingresos a caja en el período seleccionado.", "wallet", renderFiltrosCaja() + renderPagosTable(pagos))}
     </div>
 
     <div class="col-span-12">
-      ${renderSection("pagos", "Historial de Pagos Recibidos", "Registro detallado de transacciones exitosas e ingresos a caja en el período seleccionado.", "wallet", renderPagosTable(pagosFiltrados))}
+      ${renderSection("deudores", "Alerta de Morosidad", "Listado de cuentas por cobrar priorizando casos críticos que requieren contacto inmediato.", "alert-triangle", renderDeudoresTable(deudores))}
     </div>
 
     <div class="col-span-12 mt-4 flex justify-end gap-4 print-hide border-t border-border pt-6">
@@ -916,11 +929,7 @@ function render(){
 ===================================================================================== */
 
 function imprimirMorosidad(){
-  const { sociosFiltrados } = computeFiltrados();
-  const deudores = sociosFiltrados.filter((s) => {
-    const mora = morosidadSocio(s);
-    return mora === "Crítico" || mora === "Vencido";
-  });
+  const deudores = obtenerDeudoresVigentes();
 
   const criticos = deudores.filter((s) => morosidadSocio(s) === "Crítico").map((s) => ({
     nombre: s.nombre,
@@ -946,9 +955,6 @@ function imprimirMorosidad(){
   const subtotalCritico = criticos.reduce((acc, s) => acc + s.monto, 0);
   const subtotalVencido = vencidos.reduce((acc, s) => acc + s.monto, 0);
 
-  const rangoDesde = `${MESES[state.filtros.desde.mes - 1]} ${state.filtros.desde.anio}`;
-  const rangoHasta = `${MESES[state.filtros.hasta.mes - 1]} ${state.filtros.hasta.anio}`;
-
   const data = {
     type: "morosidad",
     criticos: criticos,
@@ -956,7 +962,7 @@ function imprimirMorosidad(){
     totalDeuda: totalDeuda,
     subtotalCritico: subtotalCritico,
     subtotalVencido: subtotalVencido,
-    filtros: { desde: rangoDesde, hasta: rangoHasta }
+    filtros: { desde: "Acumulado", hasta: "Hoy" }
   };
 
   sessionStorage.setItem("reporteMorosidad", JSON.stringify(data));
@@ -964,14 +970,14 @@ function imprimirMorosidad(){
 }
 
 function imprimirCaja(){
-  const { pagosFiltrados } = computeFiltrados();
+  const { pagos } = obtenerIngresosFiltrados();
 
-  const totalIngresos = pagosFiltrados.reduce((acc, p) => acc + p.monto, 0);
-  const rangoDesde = `${MESES[state.filtros.desde.mes - 1]} ${state.filtros.desde.anio}`;
-  const rangoHasta = `${MESES[state.filtros.hasta.mes - 1]} ${state.filtros.hasta.anio}`;
-  const metodoLabel = state.filtros.metodo === "Todos" ? "Todos los métodos" : state.filtros.metodo;
+  const totalIngresos = pagos.reduce((acc, p) => acc + p.monto, 0);
+  const rangoDesde = `${MESES[state.filtrosCaja.desde.mes - 1]} ${state.filtrosCaja.desde.anio}`;
+  const rangoHasta = `${MESES[state.filtrosCaja.hasta.mes - 1]} ${state.filtrosCaja.hasta.anio}`;
+  const metodoLabel = state.filtrosCaja.metodo === "Todos" ? "Todos los métodos" : state.filtrosCaja.metodo;
 
-  const pagos = pagosFiltrados.map((p) => {
+  const pagosList = pagos.map((p) => {
     const socio = SOCIOS.find((s) => s.id === p.socioId);
     return {
       fecha: p.fecha,
@@ -986,7 +992,7 @@ function imprimirCaja(){
 
   const data = {
     type: "ingresos",
-    pagos: pagos,
+    pagos: pagosList,
     totalIngresos: totalIngresos,
     filtros: { desde: rangoDesde, hasta: rangoHasta, metodo: metodoLabel }
   };
@@ -1015,12 +1021,12 @@ document.addEventListener("click", (e) => {
     render();
   }
   else if (action === "filtros-clear"){
-    state.draft = cloneFiltros(FILTROS_INICIALES);
-    state.filtros = cloneFiltros(FILTROS_INICIALES);
+    state.draftCaja = cloneFiltrosCaja(FILTROS_CAJA_INICIALES);
+    state.filtrosCaja = cloneFiltrosCaja(FILTROS_CAJA_INICIALES);
     render();
   }
   else if (action === "filtros-apply"){
-    state.filtros = cloneFiltros(state.draft);
+    state.filtrosCaja = cloneFiltrosCaja(state.draftCaja);
     render();
   }
 });
@@ -1029,12 +1035,29 @@ document.addEventListener("change", (e) => {
   const field = e.target && e.target.dataset ? e.target.dataset.field : null;
   if (!field) return;
   const val = e.target.value;
-  if (field === "desde-mes") state.draft.desde.mes = Number(val);
-  else if (field === "desde-anio") state.draft.desde.anio = Number(val);
-  else if (field === "hasta-mes") state.draft.hasta.mes = Number(val);
-  else if (field === "hasta-anio") state.draft.hasta.anio = Number(val);
-  else if (field === "morosidad") state.draft.morosidad = val;
-  else if (field === "metodo") state.draft.metodo = val;
+  if (field === "desde-mes") state.draftCaja.desde.mes = Number(val);
+  else if (field === "desde-anio") state.draftCaja.desde.anio = Number(val);
+  else if (field === "hasta-mes") state.draftCaja.hasta.mes = Number(val);
+  else if (field === "hasta-anio") state.draftCaja.hasta.anio = Number(val);
+  else if (field === "metodo") state.draftCaja.metodo = val;
+});
+
+document.addEventListener("input", (e) => {
+  const field = e.target && e.target.dataset ? e.target.dataset.field : null;
+  if (field === "busqueda-caja") {
+    state.draftCaja.busqueda = e.target.value;
+  }
+  if (e.target && e.target.id === "busqueda-deudores") {
+    state.busquedaDeudores = e.target.value;
+    const deudores = obtenerDeudoresVigentes();
+    const container = document.getElementById("deudores-panel");
+    if (container) {
+      container.innerHTML = renderDeudoresTable(deudores);
+      if (window.lucide) window.lucide.createIcons();
+      const inputBusq = document.getElementById("busqueda-deudores");
+      if (inputBusq) { inputBusq.focus(); inputBusq.setSelectionRange(inputBusq.value.length, inputBusq.value.length); }
+    }
+  }
 });
 
 /* =====================================================================================
