@@ -28,17 +28,74 @@ const baseDatosGeo = {
     }
 };
 
-const sociosIniciales = [
-    { dni: '38123456', tipoDoc: 'DNI', nombre: 'Martín', apellido: 'Pérez', fechaNacimiento: '1990-05-12', sexo: 'Masculino', pais: 'Argentina', provincia: 'Buenos Aires', localidad: 'La Plata', calle: 'Av. Siempre Viva 123', telefono: '11-2233-4455', email: 'martin@example.com', membresia: 'Mensual', estado: 'Al día' },
-    { dni: '45791809', tipoDoc: 'DNI', nombre: 'Camila', apellido: 'Rossi', fechaNacimiento: '1988-09-21', sexo: 'Femenino', pais: 'Argentina', provincia: 'CABA', localidad: 'Palermo', calle: 'Av. Córdoba 456', telefono: '11-5566-7788', email: 'camila@example.com', membresia: 'Anual', estado: 'Vencido' },
-    { dni: 'AR998877', tipoDoc: 'Pasaporte', nombre: 'Diego', apellido: 'Torres', fechaNacimiento: '1995-02-03', sexo: 'Masculino', pais: 'Chile', provincia: 'Metropolitana', localidad: 'Santiago', calle: 'Los Pinos 789', telefono: '56-2-3344-5566', email: 'diego@example.com', membresia: 'Semestral', estado: 'Crítico' }
-];
+const MESES_PAGO = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const HOY = new Date(2025, 6, 15);
 
-let socios = [...sociosIniciales];
+function calcularEstadoSocio(socio) {
+  const cuotasImpagas = (socio.cuotas || []).filter(c => c.estado !== "Pagada").length;
+  if (cuotasImpagas === 0) return "Al día";
+  if (cuotasImpagas === 1) return "Vencido";
+  return "Crítico";
+}
+
+function montoAdeudado(socio) {
+  return (socio.cuotas || []).filter(c => c.estado !== "Pagada").reduce((acc, c) => acc + c.montoOriginal, 0);
+}
+
+let socios = cargarSocios();
 let modoOperacion = null;
 let vistaActual = 'listado';
 let socioEnEdicion = null;
 let modalCallback = null;
+
+function mapearSocioParaLista(s) {
+    const estadoCalculado = calcularEstadoSocio(s);
+    return {
+        dni: s.identificador ? s.identificador.replace(/^DNI\s*/i, '').replace(/\./g, '') : s.id,
+        tipoDoc: 'DNI',
+        nombre: s.nombre,
+        apellido: s.apellido,
+        fechaNacimiento: '',
+        sexo: '',
+        pais: '',
+        provincia: '',
+        localidad: '',
+        calle: '',
+        telefono: s.telefono || '',
+        email: s.email || '',
+        membresia: s.membresia || 'Tres días semanales',
+        estado: estadoCalculado,
+        id: s.id,
+        cuotas: s.cuotas || []
+    };
+}
+
+function sincronizarDesdeGlobal() {
+    const sociosGlobales = cargarSocios();
+    socios = sociosGlobales.map(mapearSocioParaLista);
+}
+
+    function guardarSociosLocal() {
+        const sociosGlobales = socios.map(s => {
+            const existente = cargarSocios().find(x => x.id === s.id || x.identificador === `DNI ${s.dni}`);
+            const base = existente || {
+                id: s.id || generarIdSocio(cargarSocios()),
+                identificador: `DNI ${s.dni}`,
+                telefono: s.telefono,
+                email: s.email,
+                membresia: s.membresia,
+            };
+            const tieneDeuda = (s.cuotas || []).some(c => c.estado !== "Pagada");
+            return {
+                ...base,
+                nombre: s.nombre,
+                apellido: s.apellido,
+                estado: tieneDeuda ? "Deudor" : "Activo",
+                membresia: s.membresia
+            };
+        });
+        guardarSocios(sociosGlobales);
+    }
 
 document.addEventListener('DOMContentLoaded', () => {
     const btnAlta = document.getElementById('btnAlta');
@@ -73,6 +130,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalMessage = document.getElementById('modalMessage');
     const btnCancelarModal = document.getElementById('btnCancelarModal');
     const btnConfirmarModal = document.getElementById('btnConfirmarModal');
+    const btnCancelarBusqueda = document.getElementById('btnCancelarBusqueda');
+    const selectMembresia = document.getElementById('selectMembresia');
+    const inputMontoPagar = document.getElementById('inputMontoPagar');
+    const selectMesPago = document.getElementById('selectMesPago');
+    const selectAnioPago = document.getElementById('selectAnioPago');
 
     const camposFormulario = [
         document.getElementById('selectTipoDoc'),
@@ -89,8 +151,49 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('inputEmail'),
         document.getElementById('selectMetodoPago'),
         document.getElementById('inputMontoEfectivo'),
-        document.getElementById('inputComprobante')
+        document.getElementById('inputComprobante'),
+        document.getElementById('selectMembresia'),
+        document.getElementById('inputMontoPagar'),
+        document.getElementById('selectMesPago'),
+        document.getElementById('selectAnioPago')
     ];
+
+    function cargarSelectMembresias() {
+        const membresias = cargarMembresias();
+        selectMembresia.innerHTML = '<option value="">Seleccione Membresía...</option>';
+        membresias.filter(m => m.activo !== false).forEach(m => {
+            selectMembresia.innerHTML += `<option value="${m.nombre}" data-precio="${m.precio}">${m.nombre} - $${m.precio.toLocaleString('es-AR')}</option>`;
+        });
+    }
+
+    function cargarSelectMes() {
+        selectMesPago.innerHTML = '';
+        MESES_PAGO.forEach((mes, i) => {
+            const selected = i === HOY.getMonth() ? 'selected' : '';
+            selectMesPago.innerHTML += `<option value="${i + 1}" ${selected}>${mes}</option>`;
+        });
+    }
+
+    function cargarSelectAnio() {
+        selectAnioPago.innerHTML = '';
+        [2024, 2025, 2026].forEach(a => {
+            const selected = a === HOY.getFullYear() ? 'selected' : '';
+            selectAnioPago.innerHTML += `<option value="${a}" ${selected}>${a}</option>`;
+        });
+    }
+
+    function actualizarMontoPagar() {
+        const opt = selectMembresia.options[selectMembresia.selectedIndex];
+        if (opt && opt.dataset.precio) {
+            inputMontoPagar.value = opt.dataset.precio;
+        } else {
+            inputMontoPagar.value = '';
+        }
+    }
+
+    if (selectMembresia) {
+        selectMembresia.addEventListener('change', actualizarMontoPagar);
+    }
 
     function actualizarBotonesAccion() {
         [btnAlta, btnBaja, btnMod].forEach((boton) => boton.classList.remove('active'));
@@ -104,12 +207,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function configurarPago(metodo) {
-        const mostrarComprobante = metodo === 'transferencia' || metodo === 'tarjeta' || metodo === 'billetera';
+        const mostrarComprobante = metodo === 'transferencia' || metodo === 'tarjeta' || metodo === 'billetera' || metodo === 'mixto';
         const mostrarMonto = metodo === 'mixto';
-        containerComprobante.style.display = mostrarComprobante || mostrarMonto ? 'block' : 'none';
+        containerComprobante.style.display = mostrarComprobante ? 'block' : 'none';
         containerMontoEfectivo.style.display = mostrarMonto ? 'block' : 'none';
-        document.getElementById('inputMontoEfectivo').disabled = !mostrarMonto;
-        document.getElementById('inputComprobante').disabled = !mostrarComprobante && !mostrarMonto;
+        if (document.getElementById('inputMontoEfectivo')) {
+            document.getElementById('inputMontoEfectivo').disabled = !mostrarMonto;
+        }
+        if (document.getElementById('inputComprobante')) {
+            document.getElementById('inputComprobante').disabled = !mostrarComprobante;
+        }
     }
 
     function mostrarListado() {
@@ -120,8 +227,10 @@ document.addEventListener('DOMContentLoaded', () => {
         searchMessage.textContent = '';
         searchShell.style.display = 'flex';
         btnVolverListado.style.display = 'none';
+        btnCancelarBusqueda.style.display = 'none';
         actionsHeader.style.display = 'none';
         listadoSociosView.classList.remove('list-locked');
+        sincronizarDesdeGlobal();
         renderListado();
         actualizarBotonesAccion();
     }
@@ -156,6 +265,10 @@ document.addEventListener('DOMContentLoaded', () => {
         contenedorBotonesSocio.style.display = 'none';
         selectProvincia.innerHTML = '<option value="">Seleccione Provincia...</option>';
         selectLocalidad.innerHTML = '<option value="">Seleccione Localidad...</option>';
+        cargarSelectMembresias();
+        cargarSelectMes();
+        cargarSelectAnio();
+        if (inputMontoPagar) inputMontoPagar.value = '';
     }
 
     function cargarPaises() {
@@ -191,7 +304,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function habilitarCamposAlta() {
         camposFormulario.forEach((campo) => {
-            if (campo && campo.id !== 'inputDNI' && campo.id !== 'selectTipoDoc' && campo.id !== 'inputComprobante' && campo.id !== 'inputMontoEfectivo') {
+            if (campo && campo.id !== 'inputDNI' && campo.id !== 'selectTipoDoc' && campo.id !== 'inputComprobante' && campo.id !== 'inputMontoEfectivo' && campo.id !== 'inputMontoPagar') {
                 campo.disabled = false;
             }
         });
@@ -207,17 +320,21 @@ document.addEventListener('DOMContentLoaded', () => {
             </button>
             <button class="btn btn-primary" id="btnGuardarSocio" style="background-color: var(--accent-green); color: #000; border: none;">
                 <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
-                Guardar Socio
+                Guardar Socio y Registrar Pago
             </button>
         `;
         document.getElementById('btnCancelarSocio').addEventListener('click', cancelarAccion);
         document.getElementById('btnGuardarSocio').addEventListener('click', guardarSocioAlta);
         cargarPaises();
+        cargarSelectMembresias();
+        cargarSelectMes();
+        cargarSelectAnio();
+        actualizarMontoPagar();
     }
 
     function habilitarCamposModificacion(socio) {
         camposFormulario.forEach((campo) => {
-            if (campo && campo.id !== 'selectTipoDoc' && campo.id !== 'inputDNI' && campo.id !== 'inputComprobante' && campo.id !== 'inputMontoEfectivo') {
+            if (campo && campo.id !== 'selectTipoDoc' && campo.id !== 'inputDNI' && campo.id !== 'inputComprobante' && campo.id !== 'inputMontoEfectivo' && campo.id !== 'inputMontoPagar' && campo.id !== 'selectMesPago' && campo.id !== 'selectAnioPago') {
                 campo.disabled = false;
             }
         });
@@ -237,6 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('btnCancelarModificacion').addEventListener('click', cancelarModificacion);
         document.getElementById('btnModificarSocio').addEventListener('click', confirmarModificacion);
         cargarPaises();
+        cargarSelectMembresias();
         selectTipoDoc.value = socio.tipoDoc || '';
         inputDNI.value = socio.dni || '';
         document.getElementById('inputNombre').value = socio.nombre || '';
@@ -253,6 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('inputCalle').value = socio.calle || '';
         document.getElementById('inputTelefono').value = socio.telefono || '';
         document.getElementById('inputEmail').value = socio.email || '';
+        if (selectMembresia) selectMembresia.value = socio.membresia || '';
         selectMetodoPago.value = socio.metodoPago || '';
         document.getElementById('inputMontoEfectivo').value = socio.montoEfectivo || '';
         configurarPago(selectMetodoPago.value);
@@ -286,6 +405,7 @@ document.addEventListener('DOMContentLoaded', () => {
         searchMessage.textContent = 'Busque el socio que desea dar de baja ingresando su DNI, nombre o apellido.';
         inputBusquedaSocio.value = '';
         inputBusquedaSocio.focus();
+        btnCancelarBusqueda.style.display = 'inline-flex';
         renderListado();
     }
 
@@ -299,16 +419,30 @@ document.addEventListener('DOMContentLoaded', () => {
         searchMessage.textContent = 'Busque el socio que desea modificar ingresando su DNI, nombre o apellido.';
         inputBusquedaSocio.value = '';
         inputBusquedaSocio.focus();
+        btnCancelarBusqueda.style.display = 'inline-flex';
         renderListado();
     }
 
+    function cancelarModoBusqueda() {
+        modoOperacion = null;
+        socioEnEdicion = null;
+        inputBusquedaSocio.value = '';
+        searchMessage.textContent = '';
+        searchMessage.className = 'search-message';
+        btnCancelarBusqueda.style.display = 'none';
+        actionsHeader.style.display = 'none';
+        listadoSociosView.classList.remove('list-locked');
+        mostrarListado();
+    }
+
     function buscarSocios(term) {
-        const termino = term.toLowerCase().trim();
+        const termino = term.toLowerCase().trim().replace(/\./g, '');
         if (!termino) {
             return socios;
         }
         return socios.filter((socio) => {
-            return [socio.dni, socio.nombre, socio.apellido].some((valor) => String(valor).toLowerCase().includes(termino));
+            const dniNormalizado = socio.dni.replace(/\./g, '');
+            return [dniNormalizado, socio.nombre, socio.apellido].some((valor) => String(valor).toLowerCase().includes(termino));
         });
     }
 
@@ -365,6 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mostrarListado();
         modoOperacion = null;
         socioEnEdicion = null;
+        btnCancelarBusqueda.style.display = 'none';
         resetearFormulario();
     }
 
@@ -375,6 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
         inputBusquedaSocio.value = '';
         searchMessage.textContent = '';
         searchMessage.className = 'search-message';
+        btnCancelarBusqueda.style.display = 'none';
         renderListado();
     }
 
@@ -382,38 +518,91 @@ document.addEventListener('DOMContentLoaded', () => {
         mostrarListado();
         modoOperacion = null;
         socioEnEdicion = null;
+        btnCancelarBusqueda.style.display = 'none';
         resetearFormulario();
     }
 
     function guardarSocioAlta() {
-        const nuevoSocio = {
-            dni: inputDNI.value.trim(),
-            tipoDoc: selectTipoDoc.value,
-            nombre: document.getElementById('inputNombre').value.trim(),
-            apellido: document.getElementById('inputApellido').value.trim(),
-            fechaNacimiento: document.getElementById('inputFechaNacimiento').value,
-            sexo: document.getElementById('selectSexo').value,
-            pais: selectPais.value,
-            provincia: selectProvincia.value,
-            localidad: selectLocalidad.value,
-            calle: document.getElementById('inputCalle').value.trim(),
-            telefono: document.getElementById('inputTelefono').value.trim(),
-            email: document.getElementById('inputEmail').value.trim(),
-            membresia: 'Mensual',
-            estado: 'Al día',
-            metodoPago: selectMetodoPago.value,
-            montoEfectivo: document.getElementById('inputMontoEfectivo').value
-        };
+        const dniIngresado = inputDNI.value.trim();
+        const nombre = document.getElementById('inputNombre').value.trim();
+        const apellido = document.getElementById('inputApellido').value.trim();
+        const membresia = selectMembresia ? selectMembresia.value : 'Pase Libre';
+        const metodoPago = selectMetodoPago.value;
+        const montoPagar = inputMontoPagar ? parseFloat(inputMontoPagar.value) : 0;
+        const mesPago = selectMesPago ? parseInt(selectMesPago.value) : HOY.getMonth() + 1;
+        const anioPago = selectAnioPago ? parseInt(selectAnioPago.value) : HOY.getFullYear();
+        const comprobanteInput = document.getElementById('inputComprobante');
+        const comprobante = comprobanteInput ? comprobanteInput.value.trim() : '';
 
-        if (!nuevoSocio.dni || !nuevoSocio.nombre || !nuevoSocio.apellido) {
+        if (!dniIngresado || !nombre || !apellido) {
             alert('Complete al menos DNI, nombre y apellido para guardar el socio.');
             return;
         }
 
-        socios.push(nuevoSocio);
+        if (!metodoPago) {
+            alert('Seleccione un método de pago.');
+            return;
+        }
+
+        const sociosGlobales = cargarSocios();
+        const nuevoId = generarIdSocio(sociosGlobales);
+        const precioMemb = precioMembresia(membresia);
+
+        const nuevoSocioGlobal = {
+            id: nuevoId,
+            nombre: nombre,
+            apellido: apellido,
+            identificador: `DNI ${dniIngresado}`,
+            telefono: document.getElementById('inputTelefono').value.trim(),
+            email: document.getElementById('inputEmail').value.trim(),
+            estado: "Activo",
+            membresia: membresia || "Pase Libre",
+            cuotas: [
+                {
+                    id: `C-${Date.now()}`,
+                    periodo: { mes: mesPago, anio: anioPago },
+                    montoOriginal: precioMemb,
+                    fechaVencimiento: `${anioPago}-${String(mesPago).padStart(2,'0')}-10`,
+                    estado: "Pagada"
+                }
+            ]
+        };
+
+        sociosGlobales.push(nuevoSocioGlobal);
+        guardarSocios(sociosGlobales);
+
+        const metodoMap = {
+            'efectivo': 'Efectivo',
+            'transferencia': 'Transferencia Bancaria',
+            'tarjeta': 'Tarjeta de Crédito/Débito',
+            'billetera': 'Billetera Virtual',
+            'mixto': 'Efectivo'
+        };
+
+        const pagosGlobales = cargarPagos();
+        const nuevoPago = {
+            id: generarIdPago(pagosGlobales),
+            socioId: nuevoId,
+            socioNombre: `${nombre} ${apellido}`,
+            fecha: `${anioPago}-${String(mesPago).padStart(2,'0')}-01`,
+            periodo: { mes: mesPago, anio: anioPago },
+            monto: montoPagar || precioMemb,
+            comprobante: comprobante || `REC-${Date.now()}`,
+            metodo: metodoMap[metodoPago] || 'Efectivo'
+        };
+
+        pagosGlobales.push(nuevoPago);
+        guardarPagos(pagosGlobales);
+
+        socios.push(mapearSocioParaLista(nuevoSocioGlobal));
         mostrarListado();
         modoOperacion = null;
         socioEnEdicion = null;
+        alert(`Socio ${nombre} ${apellido} registrado exitosamente. Pago de ${formatMonedaLocal(nuevoPago.monto)} registrado.`);
+    }
+
+    function formatMonedaLocal(valor) {
+        return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(valor);
     }
 
     function confirmarBaja(socio) {
@@ -422,6 +611,15 @@ document.addEventListener('DOMContentLoaded', () => {
             '¿Está seguro de que desea dar de baja este socio?',
             'Sí, dar de baja',
             () => {
+                const sociosGlobales = cargarSocios();
+                const socioGlobal = sociosGlobales.find(s => s.id === socio.id || s.identificador === `DNI ${socio.dni}`);
+                if (socioGlobal) {
+                    const idx = sociosGlobales.indexOf(socioGlobal);
+                    if (idx !== -1) {
+                        sociosGlobales.splice(idx, 1);
+                        guardarSocios(sociosGlobales);
+                    }
+                }
                 socios = socios.filter((item) => item.dni !== socio.dni);
                 modoOperacion = null;
                 socioEnEdicion = null;
@@ -429,6 +627,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 searchMessage.textContent = '';
                 searchMessage.className = 'search-message';
                 actionsHeader.style.display = 'none';
+                btnCancelarBusqueda.style.display = 'none';
                 listadoSociosView.classList.remove('list-locked');
                 mostrarListado();
             }
@@ -458,9 +657,11 @@ document.addEventListener('DOMContentLoaded', () => {
                             calle: document.getElementById('inputCalle').value.trim(),
                             telefono: document.getElementById('inputTelefono').value.trim(),
                             email: document.getElementById('inputEmail').value.trim(),
+                            membresia: selectMembresia ? selectMembresia.value : socios[index].membresia,
                             metodoPago: selectMetodoPago.value,
                             montoEfectivo: document.getElementById('inputMontoEfectivo').value
                         };
+                        guardarSociosLocal();
                     }
                 }
                 modoOperacion = null;
@@ -469,6 +670,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 searchMessage.textContent = '';
                 searchMessage.className = 'search-message';
                 actionsHeader.style.display = 'none';
+                btnCancelarBusqueda.style.display = 'none';
                 listadoSociosView.classList.remove('list-locked');
                 mostrarListado();
             }
@@ -507,6 +709,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnBaja.addEventListener('click', prepararBaja);
     btnMod.addEventListener('click', prepararModificacion);
     btnVolverListado.addEventListener('click', volverAlListado);
+    btnCancelarBusqueda.addEventListener('click', cancelarModoBusqueda);
 
     selectTipoDoc.addEventListener('change', (event) => {
         if (event.target.value !== '') {
@@ -542,8 +745,9 @@ document.addEventListener('DOMContentLoaded', () => {
             alert('Por favor, ingrese un N° de Documento.');
             return;
         }
-        if (socios.some((socio) => socio.dni === dniIngresado)) {
-            alert(`❌ ERROR: El ${tipoDocIngresado} ingresado ya pertenece a un socio registrado.`);
+        const sociosGlobales = cargarSocios();
+        if (sociosGlobales.some((s) => s.identificador === `DNI ${dniIngresado}` || s.id === dniIngresado)) {
+            alert(`El ${tipoDocIngresado} ingresado ya pertenece a un socio registrado.`);
             return;
         }
         habilitarCamposAlta();

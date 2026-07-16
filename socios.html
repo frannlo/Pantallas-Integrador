@@ -92,6 +92,10 @@
                     <button class="btn btn-primary" id="btnBuscarSocio">
                         <span class="material-symbols-outlined" style="font-size: 18px;">search</span>
                     </button>
+                    <button class="btn btn-outline" id="btnCancelarBusqueda" style="display: none;">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                        Cancelar
+                    </button>
                 </div>
                 <div class="search-message" id="searchMessage"></div>
             </div>
@@ -221,29 +225,48 @@
             <div class="form-section" id="paymentSection" style="margin-bottom: 0;">
                 <div class="section-header">
                     <span class="material-symbols-outlined" style="font-size: 16px;">payments</span>
-                    Método de Pago
+                    Membresía y Pago Inicial
                 </div>
                 <div class="payment-grid">
                     <div class="form-group">
-                        <label>Seleccione método de pago <span>*</span></label>
-                        <select class="form-control" id="selectMetodoPago" disabled>
-                            <option value="">Seleccione...</option>
-                            <option value="efectivo">Efectivo</option>
-                            <option value="transferencia">Transferencia</option>
-                            <option value="tarjeta">Tarjeta de Crédito</option>
-                            <option value="billetera">Billetera Virtual</option>
-                            <option value="mixto">Efectivo + Transferencia</option>
+                        <label>Membresía a contratar <span>*</span></label>
+                        <select class="form-control" id="selectMembresia" disabled>
+                            <option value="">Seleccione membresía...</option>
                         </select>
                     </div>
 
-                    <div class="form-group" id="containerMontoEfectivo" style="display: none;">
-                        <label>Monto a abonar en Efectivo ($) <span>*</span></label>
-                        <input type="number" class="form-control" id="inputMontoEfectivo" placeholder="Ej. 15000" disabled>
+                    <div class="form-group">
+                        <label>Monto a Pagar ($)</label>
+                        <input type="number" class="form-control" id="inputMontoPagar" placeholder="Se calcula según membresía" disabled readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Período a abonar <span>*</span></label>
+                        <div style="display: flex; gap: 8px;">
+                            <select class="form-control" id="selectMesPago" disabled style="flex: 1;"></select>
+                            <select class="form-control" id="selectAnioPago" disabled style="width: 90px;"></select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Método de pago <span>*</span></label>
+                        <select class="form-control" id="selectMetodoPago" disabled>
+                            <option value="">Seleccione...</option>
+                            <option value="efectivo">Efectivo</option>
+                            <option value="transferencia">Transferencia Bancaria</option>
+                            <option value="tarjeta">Tarjeta de Crédito/Débito</option>
+                            <option value="billetera">Billetera Virtual</option>
+                        </select>
                     </div>
 
                     <div class="form-group" id="containerComprobante" style="display: none;">
-                        <label>Adjuntar Comprobante (PDF/JPG) <span>*</span></label>
-                        <input type="file" class="form-control file-input-fix" id="inputComprobante" accept=".pdf,.jpg,.jpeg,.png" disabled>
+                        <label>Nro. Comprobante / Referencia <span>*</span></label>
+                        <input type="text" class="form-control" id="inputComprobante" placeholder="Ingrese código de transacción" disabled>
+                    </div>
+
+                    <div class="form-group" id="containerMontoEfectivo" style="display: none;">
+                        <label>Monto en Efectivo ($) <span>*</span></label>
+                        <input type="number" class="form-control" id="inputMontoEfectivo" placeholder="Ej. 15000" disabled>
                     </div>
                 </div>
             </div>
@@ -263,6 +286,7 @@
         </div>
     </div>
 
+    <script src="datos.js"></script>
     <script src="socios.js"></script>
 </body>
 </html>

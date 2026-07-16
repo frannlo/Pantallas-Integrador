@@ -1,26 +1,10 @@
 /* =====================================================================================
-   DOMINIO DE DATOS (Simulación de Base de Datos)
-===================================================================================== */
+   DOMINIO DE DATOS (cargados desde localStorage)
+======================================================================================== */
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const HOY = new Date(2025, 6, 15);
 
-// Lista de socios mockeados
-const SOCIOS = [
-  { 
-    id:"S-002", nombre:"Martín", apellido:"Gómez", identificador:"30112443", estado:"Deudor",
-    cuotas:[
-      { id:"C-010", periodo:{mes:4,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-04-10", estado:"Vencida" },
-      { id:"C-011", periodo:{mes:5,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-05-10", estado:"Vencida" },
-      { id:"C-012", periodo:{mes:6,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-06-10", estado:"Pendiente" }
-    ]
-  },
-  { 
-    id:"S-004", nombre:"Diego", apellido:"López", identificador:"27554321", estado:"Activo",
-    cuotas:[
-      { id:"C-032", periodo:{mes:7,anio:2025}, montoOriginal:21000, fechaVencimiento:"2025-07-10", estado:"Pendiente" }
-    ]
-  }
-];
+let SOCIOS = cargarSocios();
 
 /* =====================================================================================
    ESTADO DE LA APLICACIÓN (Lógica UC-05)
@@ -398,6 +382,7 @@ function render() {
    LÓGICA DE NEGOCIO Y EVENTOS
 ===================================================================================== */
 function buscarSocio() {
+  SOCIOS = cargarSocios();
   const val = state.busqueda.trim();
   state.socioActual = SOCIOS.find(s => s.identificador === val || s.id === val) || null;
   state.cuotasSeleccionadas.clear();
@@ -461,8 +446,9 @@ document.addEventListener("click", (e) => {
     render();
   }
   else if (action === "registrar-pago") {
+    const esTarjeta = state.metodoPago === "Tarjeta";
     const comprobanteReq = state.metodoPago === "Transferencia" || state.metodoPago === "Efectivo+Transferencia";
-    const cuponReq = state.metodoPago === "Tarjeta";
+    const cuponReq = esTarjeta;
 
     if (comprobanteReq && state.nroComprobante.trim() === "") {
       state.errorMsg = "El número de comprobante es obligatorio para registrar una transferencia.";
@@ -488,6 +474,40 @@ document.addEventListener("click", (e) => {
 
     let metodoDisplay = state.metodoPago;
     if (esTarjeta) metodoDisplay = `Tarjeta (${state.franquicia})`;
+
+    const cuotasPagadas = state.socioActual.cuotas.filter(c => state.cuotasSeleccionadas.has(c.id));
+    const periodo = cuotasPagadas.length > 0 ? cuotasPagadas[0].periodo : { mes: HOY.getMonth() + 1, anio: HOY.getFullYear() };
+    const fechaPago = `${HOY.getFullYear()}-${String(HOY.getMonth()+1).padStart(2,'0')}-${String(HOY.getDate()).padStart(2,'0')}`;
+
+    const pagosGlobales = cargarPagos();
+    const metodoMap = {
+      "Efectivo": "Efectivo",
+      "Transferencia": "Transferencia Bancaria",
+      "Tarjeta": "Tarjeta de Crédito/Débito",
+      "Efectivo+Transferencia": "Efectivo"
+    };
+
+    const nuevoPago = {
+      id: generarIdPago(pagosGlobales),
+      socioId: state.socioActual.id,
+      socioNombre: `${state.socioActual.nombre} ${state.socioActual.apellido}`,
+      fecha: fechaPago,
+      periodo: periodo,
+      monto: total,
+      comprobante: cuponReq ? state.nroCupon : (comprobanteReq ? state.nroComprobante : `REC-${Date.now()}`),
+      metodo: metodoMap[state.metodoPago] || state.metodoPago
+    };
+
+    pagosGlobales.push(nuevoPago);
+    guardarPagos(pagosGlobales);
+
+    const sociosGlobales = cargarSocios();
+    const socioGlobal = sociosGlobales.find(s => s.id === state.socioActual.id);
+    if (socioGlobal) {
+      socioGlobal.cuotas = state.socioActual.cuotas;
+      socioGlobal.estado = state.socioActual.estado === "Al día" ? "Activo" : "Deudor";
+      guardarSocios(sociosGlobales);
+    }
 
     state.reciboGenerado = {
       socio: `${state.socioActual.nombre} ${state.socioActual.apellido}`,

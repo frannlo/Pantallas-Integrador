@@ -139,6 +139,7 @@ textarea.field { resize: vertical; min-height: 5.5rem; }
   padding:.125rem .625rem; font-size:.75rem; font-weight:600; white-space:nowrap;
 }
 .badge.success { background: var(--success-muted); color: var(--success); border-color: var(--success-border); }
+.badge.warning { background: var(--warning-muted); color: var(--warning-foreground); border-color: var(--warning-border); }
 .badge.danger { background: var(--danger-muted); color: var(--danger); border-color: var(--danger-border); }
 
 /* ---------- Enlaces de acción en tabla ---------- */

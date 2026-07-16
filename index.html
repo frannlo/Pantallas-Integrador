@@ -407,7 +407,7 @@
             <span class="material-symbols-outlined">receipt_long</span>
             Cuotas
         </a>
-        <a href="pagos.html" class="menu-item">
+        <a href="pagos.html" class="nav-item">
             <span class="material-symbols-outlined">payments</span>
             Pagos
         </a>
@@ -425,63 +425,18 @@
 <!-- Contenido dinámico renderizado por JavaScript -->
 <div id="app" class="flex flex-col flex-1"></div>
 
+<script src="datos.js"></script>
 <script>
 /* =====================================================================================
-   DOMINIO DE DATOS
-===================================================================================== */
+   DOMINIO DE DATOS (cargados desde localStorage)
+======================================================================================== */
 
 const GIMNASIO = { nombre: "Sistema Sporting Gym", direccion: "Av. Corrientes 1234, CABA" };
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const HOY = new Date(2025, 6, 15);
 
-const MEMBRESIAS = [
-  { nombre: "TRES DIAS", costoMensual: 18000 },
-  { nombre: "CINCO DÍAS", costoMensual: 26000 },
-  { nombre: "Pase Libre", costoMensual: 32000 },
-  { nombre: "Premium", costoMensual: 21000 },
-];
-const m = (i) => MEMBRESIAS[i];
-
-const SOCIOS = [
-  { id:"S-001", nombre:"Lucía", apellido:"Fernández", identificador:"DNI 34.221.980", telefono:"+54 11 5541-2201", email:"lucia.fernandez@mail.com", estado:"Activo", membresia:m(1),
-    cuotas:[
-      { id:"C-001", periodo:{mes:6,anio:2025}, montoOriginal:26000, fechaVencimiento:"2025-06-10", estado:"Pagada" },
-      { id:"C-002", periodo:{mes:7,anio:2025}, montoOriginal:26000, fechaVencimiento:"2025-07-10", estado:"Pagada" },
-    ]},
-  { id:"S-002", nombre:"Martín", apellido:"Gómez", identificador:"DNI 30.112.443", telefono:"+54 11 4432-8890", email:"martin.gomez@mail.com", estado:"Deudor", membresia:m(2),
-    cuotas:[
-      { id:"C-010", periodo:{mes:4,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-04-10", estado:"Vencida" },
-      { id:"C-011", periodo:{mes:5,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-05-10", estado:"Vencida" },
-      { id:"C-012", periodo:{mes:6,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-06-10", estado:"Vencida" },
-    ]},
-  { id:"S-003", nombre:"Sofía", apellido:"Ramírez", identificador:"DNI 38.900.115", telefono:"+54 11 6620-1145", email:"sofia.ramirez@mail.com", estado:"Deudor", membresia:m(0),
-    cuotas:[
-      { id:"C-020", periodo:{mes:6,anio:2025}, montoOriginal:18000, fechaVencimiento:"2025-06-10", estado:"Vencida" },
-      { id:"C-021", periodo:{mes:7,anio:2025}, montoOriginal:18000, fechaVencimiento:"2025-07-10", estado:"Pendiente" },
-    ]},
-  { id:"S-004", nombre:"Diego", apellido:"López", identificador:"DNI 27.554.321", telefono:"+54 11 3390-7788", email:"diego.lopez@mail.com", estado:"Activo", membresia:m(3),
-    cuotas:[
-      { id:"C-030", periodo:{mes:5,anio:2025}, montoOriginal:21000, fechaVencimiento:"2025-05-10", estado:"Pagada" },
-      { id:"C-031", periodo:{mes:6,anio:2025}, montoOriginal:21000, fechaVencimiento:"2025-06-10", estado:"Pagada" },
-      { id:"C-032", periodo:{mes:7,anio:2025}, montoOriginal:21000, fechaVencimiento:"2025-07-10", estado:"Pagada" },
-    ]},
-  { id:"S-005", nombre:"Valentina", apellido:"Torres", identificador:"DNI 40.223.007", telefono:"+54 11 2255-6690", email:"valentina.torres@mail.com", estado:"Deudor", membresia:m(2),
-    cuotas:[
-      { id:"C-040", periodo:{mes:2,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-02-10", estado:"Vencida" },
-      { id:"C-041", periodo:{mes:3,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-03-10", estado:"Vencida" },
-      { id:"C-042", periodo:{mes:4,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-04-10", estado:"Vencida" },
-      { id:"C-043", periodo:{mes:5,anio:2025}, montoOriginal:32000, fechaVencimiento:"2025-05-10", estado:"Vencida" },
-    ]},
-];
-
-const PAGOS = [
-  { id:"P-001", socioId:"S-001", socioNombre:"Lucía Fernández", fecha:"2025-07-08", periodo:{mes:7,anio:2025}, monto:26000, comprobante:"REC-004512", metodo:"Transferencia Bancaria" },
-  { id:"P-002", socioId:"S-004", socioNombre:"Diego López", fecha:"2025-07-05", periodo:{mes:7,anio:2025}, monto:21000, comprobante:"REC-004498", metodo:"Tarjeta de Crédito/Débito" },
-  { id:"P-005", socioId:"S-001", socioNombre:"Lucía Fernández", fecha:"2025-06-09", periodo:{mes:6,anio:2025}, monto:26000, comprobante:"REC-004301", metodo:"Transferencia Bancaria" },
-  { id:"P-006", socioId:"S-004", socioNombre:"Diego López", fecha:"2025-06-06", periodo:{mes:6,anio:2025}, monto:21000, comprobante:"REC-004288", metodo:"Tarjeta de Crédito/Débito" },
-  { id:"P-008", socioId:"S-004", socioNombre:"Diego López", fecha:"2025-05-07", periodo:{mes:5,anio:2025}, monto:21000, comprobante:"REC-004102", metodo:"Billetera Virtual" },
-];
-
+let SOCIOS = cargarSocios();
+let PAGOS = cargarPagos();
 const METODOS_PAGO = ["Efectivo","Transferencia Bancaria","Tarjeta de Crédito/Débito","Billetera Virtual"];
 const OPCIONES_MOROSIDAD = ["Al día","Vencido","Crítico"];
 
@@ -675,14 +630,12 @@ function renderFiltrosCaja(){
       </div>
       <div class="min-w-0">
         <label for="f-busqueda-caja" class="field-label">Buscar Transaccional</label>
-        <div class="flex gap-2">
-          <input type="text" id="f-busqueda-caja" class="field" data-field="busqueda-caja" placeholder="Nombre o N° Comprobante" value="${state.draftCaja.busqueda}" />
-          <button type="button" data-action="filtros-apply" class="btn btn-primary shrink-0">${icon("search", "h-4 w-4")}Filtrar Caja</button>
-        </div>
+        <input type="text" id="f-busqueda-caja" class="field" data-field="busqueda-caja" placeholder="Nombre o N° Comprobante" value="${state.draftCaja.busqueda}" />
       </div>
     </div>
-    <div class="mt-4 flex justify-end print-hide">
+    <div class="mt-4 flex flex-wrap items-center justify-end gap-3 print-hide">
       <button type="button" data-action="filtros-clear" class="btn btn-outline">${icon("rotate-ccw", "h-4 w-4")}Limpiar Filtros</button>
+      <button type="button" data-action="filtros-apply" class="btn btn-primary">${icon("search", "h-4 w-4")}Filtrar</button>
     </div>
   </div>`;
 }
@@ -885,7 +838,7 @@ function renderDashboard(){
   <div class="mx-auto grid max-w-7xl grid-cols-12 gap-5 px-5 py-6 md:gap-6 md:px-8 md:py-8">
     
     <div class="col-span-12">
-      <h2 class="mb-4 text-lg font-bold text-foreground-c md:text-xl">Resumen de ingresos <span class="text-muted-c font-medium block sm:inline mt-1 sm:mt-0">· Período: ${rangoTexto}</span></h2>
+      <h1 class="text-2xl font-bold text-foreground-c mb-4">Resumen de ingresos <span class="text-muted-c font-medium block sm:inline mt-1 sm:mt-0">· Período: ${rangoTexto}</span></h1>
       <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         ${kpis.map(renderKpiCard).join("")}
       </div>
@@ -915,6 +868,8 @@ function renderDashboard(){
 ===================================================================================== */
 
 function render(){
+  SOCIOS = cargarSocios();
+  PAGOS = cargarPagos();
   const app = document.getElementById("app");
   app.innerHTML = `
     <main class="flex-1 pb-10">
