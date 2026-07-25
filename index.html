@@ -937,7 +937,7 @@ function imprimirCaja(){
     return {
       fecha: p.fecha,
       socioNombre: p.socioNombre,
-      membresia: socio ? socio.membresia.nombre : "N/D",
+      membresia: socio ? socio.membresia : "N/D",
       periodo: formatPeriodo(p.periodo),
       comprobante: p.comprobante,
       metodo: p.metodo,

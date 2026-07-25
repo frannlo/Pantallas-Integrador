@@ -384,7 +384,11 @@ function render() {
 function buscarSocio() {
   SOCIOS = cargarSocios();
   const val = state.busqueda.trim();
-  state.socioActual = SOCIOS.find(s => s.identificador === val || s.id === val) || null;
+  const valNorm = val.replace(/^DNI\s*/i, '').replace(/\./g, '');
+  state.socioActual = SOCIOS.find(s => {
+    const idNorm = s.identificador.replace(/^DNI\s*/i, '').replace(/\./g, '');
+    return idNorm === valNorm || s.id === val;
+  }) || null;
   state.cuotasSeleccionadas.clear();
   state.errorMsg = "";
   render();
