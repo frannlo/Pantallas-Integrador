@@ -6,7 +6,7 @@
 const MEMBRESIAS_GLOBALES = [
   { id: 1, nombre: "Tres días semanales", precio: 15000 },
   { id: 2, nombre: "Cinco días semanales", precio: 22000 },
-  { id: 3, nombre: "Premium", precio: 35000 },
+  { id: 3, nombre: "Semana completa", precio: 35000 },
 ];
 
 const SOCIOS_INICIALES = [
@@ -39,7 +39,7 @@ const SOCIOS_INICIALES = [
       { id:"C-042", periodo:{mes:4,anio:2025}, montoOriginal:15000, fechaVencimiento:"2025-04-10", estado:"Vencida" },
       { id:"C-043", periodo:{mes:5,anio:2025}, montoOriginal:15000, fechaVencimiento:"2025-05-10", estado:"Vencida" },
     ]},
-  { id:"S-006", nombre:"Camila", apellido:"Díaz", identificador:"DNI 41.332.110", telefono:"+54 11 5567-3322", email:"camila.diaz@mail.com", estado:"Activo", membresia:"Premium",
+  { id:"S-006", nombre:"Camila", apellido:"Díaz", identificador:"DNI 41.332.110", telefono:"+54 11 5567-3322", email:"camila.diaz@mail.com", estado:"Activo", membresia:"Semana completa",
     cuotas:[
       { id:"C-050", periodo:{mes:6,anio:2025}, montoOriginal:35000, fechaVencimiento:"2025-06-10", estado:"Pagada" },
       { id:"C-051", periodo:{mes:7,anio:2025}, montoOriginal:35000, fechaVencimiento:"2025-07-10", estado:"Pagada" },

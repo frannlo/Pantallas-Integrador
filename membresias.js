@@ -2,9 +2,9 @@
    DOMINIO DE DATOS
 ===================================================================================== */
 let MEMBRESIAS = [
-  { id: 1, nombre: "Pase Libre", precio: 15000, descripcion: "Acceso ilimitado a musculación, clases grupales y todas las sedes.", activo: true },
-  { id: 2, nombre: "Pase Musculación", precio: 12000, descripcion: "Acceso exclusivo a la sala de musculación y equipos de pesas.", activo: true },
-  { id: 3, nombre: "Promo Especial", precio: 35000, descripcion: "Membresía con descuento especial. Acceso total a musculación y clases.", activo: false },
+  { id: 1, nombre: "Tres días semanales", precio: 15000, descripcion: "Acceso ilimitado a musculación, clases grupales y todas las sedes.", activo: true },
+  { id: 2, nombre: "Cinco días semanales", precio: 22000, descripcion: "Acceso exclusivo a la sala de musculación y equipos de pesas.", activo: true },
+  { id: 3, nombre: "Semana completa", precio: 35000, descripcion: "Acceso total a musculación, clases grupales y todas las sedes, toda la semana.", activo: true },
 ];
 let nextId = 4;
 
@@ -39,7 +39,7 @@ function renderHeader(){
       <h1 class="text-2xl font-bold tracking-tight text-foreground-c">Gestión de Membresías</h1>
       <p class="mt-1 text-sm text-muted-c">Administra las membresías y precios del gimnasio.</p>
     </div>
-    <button type="button" data-action="nueva-membresia" class="btn btn-primary">
+    <button type="button" data-action="nueva-membresia" class="btn btn-success">
       ${icon("plus", "h-4 w-4")}Nueva Membresía
     </button>
   </div>`;
@@ -108,23 +108,37 @@ function renderDetalleMembresia(){
       <span class="card-icon-badge">${icon("file-text", "h-5 w-5")}</span>
       <h2 class="text-base font-bold text-foreground-c">${titulo}</h2>
     </div>
-    <div class="flex flex-col gap-5 p-5">
-      <div>
-        <label class="field-label" for="input-nombre">Nombre de la Membresía</label>
-        <input id="input-nombre" type="text" class="field" placeholder="Ej. Pase Libre" value="${escapeAttr(nombre)}" />
+    <div class="flex flex-col p-5">
+      <div class="form-section">
+        <span class="form-section-title">Datos Generales</span>
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="field-label" for="input-nombre">Nombre de la Membresía</label>
+            <input id="input-nombre" type="text" class="field" value="${escapeAttr(nombre)}" />
+          </div>
+          <div>
+            <label class="field-label" for="input-descripcion">Descripción / Beneficios</label>
+            <textarea id="input-descripcion" rows="4" class="field" placeholder="Acceso total a musculación y clases...">${escapeAttr(descripcion)}</textarea>
+          </div>
+        </div>
       </div>
-      <div>
-        <label class="field-label" for="input-precio">Precio ($)</label>
-        <input id="input-precio" type="number" min="0" step="1" inputmode="numeric" class="field" placeholder="0.00" value="${escapeAttr(precio)}" />
-      </div>
-      <div>
-        <label class="field-label" for="input-descripcion">Descripción / Beneficios</label>
-        <textarea id="input-descripcion" rows="4" class="field" placeholder="Acceso total a musculación y clases...">${escapeAttr(descripcion)}</textarea>
+      <div class="form-section">
+        <span class="form-section-title">Configuración Comercial</span>
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="field-label" for="input-precio">Precio</label>
+            <div class="price-input-wrapper">
+              <span class="price-prefix">$</span>
+              <input id="input-precio" type="number" min="0" step="1" inputmode="numeric" class="price-input-field" placeholder="0" value="${escapeAttr(precio)}" />
+            </div>
+          </div>
+
+        </div>
       </div>
     </div>
     <div class="flex items-center justify-end gap-3 border-t border-border p-5">
       <button type="button" data-action="cancelar-form" class="btn btn-outline">Cancelar</button>
-      <button type="button" data-action="guardar-membresia" class="btn btn-primary">${icon("check", "h-4 w-4")}Guardar</button>
+      <button type="button" data-action="guardar-membresia" class="btn btn-success">${icon("check", "h-4 w-4")}Guardar</button>
     </div>
   </div>`;
 }

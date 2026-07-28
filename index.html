@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Panel de Cobranzas y Estado de Cuotas</title>
 <meta name="description" content="Panel de control financiero para la gestión de cuotas, pagos y morosidad de socios." />
+<script>var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t);</script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +74,42 @@
       --input: oklch(1 0 0 / 15%);
       --ring: oklch(0.556 0 0);
     }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+  }
+  :root[data-theme="light"]{
+    color-scheme: light;
+    --background: oklch(0.985 0.002 240);
+    --foreground: oklch(0.21 0.02 250);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.21 0.02 250);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.21 0.02 250);
+    --primary: oklch(0.45 0.13 255);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
   }
 
   *{ border-color: var(--border); }
@@ -239,6 +276,8 @@
   .btn-outline:hover{ background: var(--muted); }
   .btn-primary{ background: var(--primary); color: var(--primary-foreground); border:1px solid transparent; }
   .btn-primary:hover{ background: color-mix(in oklch, var(--primary) 90%, transparent); }
+  .btn-success{ background: var(--success); color: var(--success-foreground); border:1px solid transparent; }
+  .btn-success:hover{ background: color-mix(in oklch, var(--success) 85%, transparent); }
 
   /* ---------- Campos de formulario ---------- */
   .field-label{ display:block; margin-bottom:.375rem; font-size:.75rem; font-weight:600; color: var(--muted-foreground); text-transform:uppercase; letter-spacing:0.02em; }
@@ -415,7 +454,7 @@
             <span class="material-symbols-outlined">card_membership</span>
             Membresías
         </a>
-        <a href="#" class="nav-item">
+        <a href="configuracion.html" class="nav-item">
             <span class="material-symbols-outlined">settings</span>
             Configuración
         </a>
@@ -485,6 +524,7 @@ const state = {
   filtrosCaja: cloneFiltrosCaja(FILTROS_CAJA_INICIALES),
   draftCaja: cloneFiltrosCaja(FILTROS_CAJA_INICIALES),
   busquedaDeudores: "",
+  filtroMora: "todos",
   sectionOpen: { deudores: true, pagos: true },
   expanded: new Set(),
 };
@@ -752,9 +792,16 @@ function renderGrupoSocios(grupo, sociosGrupo){
 function renderDeudoresTable(deudores){
   return `
   <div class="p-5 print-hide">
-    <div class="mb-4 flex items-center gap-3">
+    <div class="mb-4 flex flex-wrap items-center gap-3">
       <div class="flex-1">
         <input type="text" id="busqueda-deudores" class="field" placeholder="Buscar por DNI, Nombre o Apellido..." value="${state.busquedaDeudores}" />
+      </div>
+      <div>
+        <select id="filtro-mora" data-field="filtro-mora" class="field">
+          <option value="todos" ${state.filtroMora === "todos" ? "selected" : ""}>Todos los estados</option>
+          <option value="criticos" ${state.filtroMora === "criticos" ? "selected" : ""}>Solo Críticos</option>
+          <option value="vencidos" ${state.filtroMora === "vencidos" ? "selected" : ""}>Solo Vencidos</option>
+        </select>
       </div>
     </div>
   </div>
@@ -763,6 +810,11 @@ function renderDeudoresTable(deudores){
 
 function renderGruposDeudores(deudores){
   const grupos = ORDEN_GRUPOS
+    .filter((g) => {
+      if (state.filtroMora === "criticos") return g === "Crítico";
+      if (state.filtroMora === "vencidos") return g === "Vencido";
+      return true;
+    })
     .map((g) => ({ grupo: g, socios: deudores.filter((s) => morosidadSocio(s) === g) }))
     .filter((g) => g.socios.length > 0);
 
@@ -885,24 +937,31 @@ function render(){
 
 function imprimirMorosidad(){
   const deudores = obtenerDeudoresVigentes();
+  const filtro = state.filtroMora;
 
-  const criticos = deudores.filter((s) => morosidadSocio(s) === "Crítico").map((s) => ({
+  const criticos = (filtro === "vencidos" ? [] : deudores
+    .filter((s) => morosidadSocio(s) === "Crítico"))
+    .map((s) => ({
     nombre: s.nombre,
     apellido: s.apellido,
     identificador: s.identificador,
     telefono: s.telefono,
     email: s.email,
     cuotasAdeudadas: cuotasAdeudadas(s).length,
+    periodosDetalle: cuotasAdeudadas(s).map(c => formatPeriodo(c.periodo)),
     monto: montoAdeudado(s)
   }));
 
-  const vencidos = deudores.filter((s) => morosidadSocio(s) === "Vencido").map((s) => ({
+  const vencidos = (filtro === "criticos" ? [] : deudores
+    .filter((s) => morosidadSocio(s) === "Vencido"))
+    .map((s) => ({
     nombre: s.nombre,
     apellido: s.apellido,
     identificador: s.identificador,
     telefono: s.telefono,
     email: s.email,
     cuotasAdeudadas: cuotasAdeudadas(s).length,
+    periodosDetalle: cuotasAdeudadas(s).map(c => formatPeriodo(c.periodo)),
     monto: montoAdeudado(s)
   }));
 
@@ -995,6 +1054,10 @@ document.addEventListener("change", (e) => {
   else if (field === "hasta-mes") state.draftCaja.hasta.mes = Number(val);
   else if (field === "hasta-anio") state.draftCaja.hasta.anio = Number(val);
   else if (field === "metodo") state.draftCaja.metodo = val;
+  else if (field === "filtro-mora") {
+    state.filtroMora = val;
+    render();
+  }
 });
 
 document.addEventListener("input", (e) => {

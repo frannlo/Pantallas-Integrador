@@ -37,13 +37,34 @@
     /* 4. Comportamiento exclusivo para la impresora */
     @media print {
       body {
-        background-color: #ffffff; /* Quitamos el fondo gris al imprimir */
+        background-color: #ffffff;
       }
       #report-content {
-        margin: 0; /* Quitamos el centrado de pantalla */
-        box-shadow: none; /* Sin sombras al imprimir */
-        width: 100%; /* Ocupa el 100% del papel físico */
+        margin: 0;
+        box-shadow: none;
+        width: 100%;
         min-height: auto;
+      }
+      table.report-table {
+        border: 1px solid #000;
+      }
+      table.report-table th,
+      table.report-table td {
+        border: 1px solid #000 !important;
+        color: black !important;
+        background-color: transparent !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      table.report-table th {
+        background-color: #f0f0f0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .control-break {
+        background-color: transparent !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
     }
 
@@ -132,7 +153,7 @@
       html += '  </div>';
       html += '</div>';
 
-      html += '<div class="section-title">Resumen de Cartera en Mora</div>';
+      html += '<div class="section-title">Resumen de Morosidad</div>';
       html += '<div class="summary-container">';
       html += '  <div class="summary-box">';
       html += '    <div class="summary-label">Total Deuda Pendiente</div>';
@@ -149,13 +170,13 @@
       html += '</div>';
 
       html += '<div class="section-title">Detalle de Gestión de Cuentas por Cobrar</div>';
-      html += '<table>';
+      html += '<table class="report-table">';
       html += '<thead>';
       html += '  <tr>';
-      html += '    <th style="width: 30%;">Socio / Identificación</th>';
-      html += '    <th style="width: 35%;">Datos de Contacto</th>';
-      html += '    <th class="text-center" style="width: 15%;">Cuotas atrasadas</th>';
-      html += '    <th class="text-right" style="width: 20%;">Monto a Reclamar</th>';
+      html += '    <th style="width: 28%;">Socio</th>';
+      html += '    <th style="width: 30%;">Datos de Contacto</th>';
+      html += '    <th class="text-center" style="width: 22%;">Cuotas Atrasadas (Períodos)</th>';
+      html += '    <th class="text-right" style="width: 20%;">Monto adeudado</th>';
       html += '  </tr>';
       html += '</thead>';
       html += '<tbody>';
@@ -166,11 +187,11 @@
           html += '<tr class="row-detail">';
           html += '  <td><strong>' + s.nombre + ' ' + s.apellido + '</strong><br><span class="contact-info">' + s.identificador + '</span></td>';
           html += '  <td>Tel: ' + s.telefono + '<br><span class="contact-info">Email: ' + s.email + '</span></td>';
-          html += '  <td class="text-center">' + s.cuotasAdeudadas + '</td>';
+          html += '  <td class="text-center">' + s.cuotasAdeudadas + ' (' + s.periodosDetalle.join(', ') + ')</td>';
           html += '  <td class="text-right">' + formatMoneda(s.monto) + '</td>';
           html += '</tr>';
         });
-        html += '<tr class="subtotal-row"><td colspan="3" class="text-right">Subtotal Riesgo Crítico:</td><td class="text-right">' + formatMoneda(data.subtotalCritico) + '</td></tr>';
+        html += '<tr class="subtotal-row"><td colspan="3" class="text-right">Subtotal de estados Crítico:</td><td class="text-right">' + formatMoneda(data.subtotalCritico) + '</td></tr>';
       }
 
       if (data.vencidos.length > 0) {
@@ -179,11 +200,11 @@
           html += '<tr class="row-detail">';
           html += '  <td><strong>' + s.nombre + ' ' + s.apellido + '</strong><br><span class="contact-info">' + s.identificador + '</span></td>';
           html += '  <td>Tel: ' + s.telefono + '<br><span class="contact-info">Email: ' + s.email + '</span></td>';
-          html += '  <td class="text-center">' + s.cuotasAdeudadas + '</td>';
+          html += '  <td class="text-center">' + s.cuotasAdeudadas + ' (' + s.periodosDetalle.join(', ') + ')</td>';
           html += '  <td class="text-right">' + formatMoneda(s.monto) + '</td>';
           html += '</tr>';
         });
-        html += '<tr class="subtotal-row"><td colspan="3" class="text-right">Subtotal Riesgo Vencido:</td><td class="text-right">' + formatMoneda(data.subtotalVencido) + '</td></tr>';
+        html += '<tr class="subtotal-row"><td colspan="3" class="text-right">Subtotal de estados Vencido:</td><td class="text-right">' + formatMoneda(data.subtotalVencido) + '</td></tr>';
       }
 
       html += '<tr class="total-row"><td colspan="3" class="text-right">TOTAL GENERAL:</td><td class="text-right">' + formatMoneda(data.totalDeuda) + '</td></tr>';

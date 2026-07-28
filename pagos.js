@@ -246,7 +246,7 @@ function renderFormularioPago() {
 
       <div class="flex justify-end gap-3 mt-6 pt-6 border-t border-border">
         <button type="button" data-action="cancelar-pago" class="btn btn-outline">Cancelar</button>
-        <button type="button" data-action="registrar-pago" class="btn btn-primary" ${confirmarDisabled ? 'disabled' : ''}>
+        <button type="button" data-action="registrar-pago" class="btn btn-success" ${confirmarDisabled ? 'disabled' : ''}>
           ${icon("check-circle", "h-5 w-5")} Confirmar y Cobrar
         </button>
       </div>
@@ -280,7 +280,7 @@ function renderRecibo() {
           <p class="mt-4 pt-4 border-t border-border text-base"><span class="text-muted-c">Total Pagado:</span> <span class="font-bold text-primary float-right">${formatMoneda(r.total)}</span></p>
         </div>
 
-        <button type="button" data-action="nuevo-pago" class="btn btn-primary w-full mb-3">
+        <button type="button" data-action="nuevo-pago" class="btn btn-success w-full mb-3">
           ${icon("plus", "h-4 w-4")} Registrar Otro Pago
         </button>
         <button type="button" data-action="volver-listado" class="btn btn-outline w-full mb-3">

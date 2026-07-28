@@ -61,6 +61,42 @@
     --ring: oklch(0.556 0 0);
   }
 }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: oklch(0.985 0.002 240);
+  --foreground: oklch(0.21 0.02 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 250);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 250);
+  --primary: oklch(0.45 0.13 255);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
 
 * { border-color: var(--border); }
 html, body { height: 100%; }
@@ -121,6 +157,8 @@ body {
 .btn-outline:hover { background: var(--muted); }
 .btn-primary { background: var(--primary); color: var(--primary-foreground); border:1px solid transparent; }
 .btn-primary:hover { background: color-mix(in oklch, var(--primary) 90%, transparent); }
+.btn-success { background: var(--success); color: var(--success-foreground); border:1px solid transparent; }
+.btn-success:hover { background: color-mix(in oklch, var(--success) 85%, transparent); }
 
 /* ---------- Campos de formulario ---------- */
 .field-label { display:block; margin-bottom:.375rem; font-size:.75rem; font-weight:600; color: var(--muted-foreground); text-transform:uppercase; letter-spacing:0.02em; }
@@ -160,3 +198,116 @@ textarea.field { resize: vertical; min-height: 5.5rem; }
 .data-table tbody td { padding:.875rem 1.25rem; font-size:.875rem; }
 
 [data-lucide] { display:inline-block; }
+
+/* ===================== Formulario: Secciones ===================== */
+.form-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.form-section + .form-section {
+  margin-top: 1rem;
+}
+.form-section-title {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ===================== Input de Precio con Prefijo ===================== */
+.price-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.price-prefix {
+  position: absolute;
+  left: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  pointer-events: none;
+  line-height: 1;
+  user-select: none;
+}
+.price-input-field {
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--input);
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.625rem 0.75rem 0.625rem 1.5rem;
+  font-size: 0.875rem;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  font-family: inherit;
+  text-align: right;
+  -moz-appearance: textfield;
+}
+.price-input-field::-webkit-outer-spin-button,
+.price-input-field::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.price-input-field:focus {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent);
+}
+
+/* ===================== Toggle Switch ===================== */
+.toggle-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  cursor: pointer;
+  user-select: none;
+}
+.toggle-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.toggle-slider {
+  position: relative;
+  width: 2.5rem;
+  height: 1.375rem;
+  background: var(--input);
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+.toggle-slider::after {
+  content: "";
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1rem;
+  height: 1rem;
+  background: var(--card);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  transition: transform 0.2s ease;
+}
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--primary);
+}
+.toggle-switch input:checked + .toggle-slider::after {
+  transform: translateX(1.125rem);
+}
+.toggle-switch input:focus-visible + .toggle-slider {
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent);
+}
+.toggle-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.toggle-label.muted {
+  color: var(--muted-foreground);
+}

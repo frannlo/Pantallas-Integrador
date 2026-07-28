@@ -318,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
                 Cancelar
             </button>
-            <button class="btn btn-primary" id="btnGuardarSocio" style="background-color: var(--accent-green); color: #000; border: none;">
+            <button class="btn btn-success" id="btnGuardarSocio">
                 <span class="material-symbols-outlined" style="font-size: 18px;">save</span>
                 Guardar Socio y Registrar Pago
             </button>
@@ -526,7 +526,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const dniIngresado = inputDNI.value.trim();
         const nombre = document.getElementById('inputNombre').value.trim();
         const apellido = document.getElementById('inputApellido').value.trim();
-        const membresia = selectMembresia ? selectMembresia.value : 'Pase Libre';
+        const membresia = selectMembresia ? selectMembresia.value : 'Tres días semanales';
         const metodoPago = selectMetodoPago.value;
         const montoPagar = inputMontoPagar ? parseFloat(inputMontoPagar.value) : 0;
         const mesPago = selectMesPago ? parseInt(selectMesPago.value) : HOY.getMonth() + 1;
@@ -556,7 +556,7 @@ document.addEventListener('DOMContentLoaded', () => {
             telefono: document.getElementById('inputTelefono').value.trim(),
             email: document.getElementById('inputEmail').value.trim(),
             estado: "Activo",
-            membresia: membresia || "Pase Libre",
+            membresia: membresia || "Tres días semanales",
             cuotas: [
                 {
                     id: `C-${Date.now()}`,
