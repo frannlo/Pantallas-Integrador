@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                             <div>martin@email.com</div>
                                             <span>11-4432-8890</span>
                                         </div>
-                                        <div>Pase Libre</div>
+                                        <div>Tres días semanales</div>
                                         <div class="adeuda-col">3 cuota(s)</div>
                                         <div>$ 96.000</div>
                                         <div><span class="status-badge critical">Crítico</span></div>
@@ -236,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                             <div>valen@email.com</div>
                                             <span>11-2255-6690</span>
                                         </div>
-                                        <div>Pase Libre</div>
+                                        <div>Tres días semanales</div>
                                         <div class="adeuda-col">2 cuota(s)</div>
                                         <div>$ 64.000</div>
                                         <div><span class="status-badge warning">Vencido</span></div>
@@ -339,7 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                             <div>tomas@email.com</div>
                                             <span>11-6677-1120</span>
                                         </div>
-                                        <div>Pase Libre</div>
+                                        <div>Tres días semanales</div>
                                         <div class="adeuda-col">0 cuota(s)</div>
                                         <div>$ 0</div>
                                         <div><span class="status-badge success">Al día</span></div>
@@ -356,7 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                             <div>lucia@email.com</div>
                                             <span>11-5555-4444</span>
                                         </div>
-                                        <div>Pase Libre</div>
+                                        <div>Tres días semanales</div>
                                         <div class="adeuda-col">0 cuota(s)</div>
                                         <div>$ 0</div>
                                         <div><span class="status-badge success">Al día</span></div>
